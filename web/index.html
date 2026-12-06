@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="tr" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarama Sistemi</title>
+    <link rel="stylesheet" href="vendor/bootstrap.min.css">
+</head>
+<body>
+
+    <main class="container py-4">
+        <h1 class="mb-4">Ultrasonik Tarama Sistemi</h1>
+        <div class="row g-4">
+
+            <section class="col-12 col-lg-8">
+
+                <h2 class="h3">Tarama Alanı</h2>
+                <p>Açı: <span id="angle-value">30</span>°</p>
+                <p>Mesafe: <span id="distance-value">—</span></p>
+                <canvas id="radar-canvas" width="600" height="320"
+                class="w-100 border rounded"></canvas>
+            </section>
+
+            <section class="col-12 col-lg-4">
+
+                <h2 class="h3 mt-4" >Kontroller</h2>
+                <p>Mod: Simülasyon</p>
+                <p id="scan-status">Durum: Durduruldu</p>
+                <button class="btn btn-success " id="start-button" type="button">Başlat</button>
+                <button class="btn btn-outline-danger" id="stop-button" type="button">Durdur</button>
+                <button class="btn btn-outline-warning " id="remove-obstacle-button" type="button">60° engelini kaldır</button>
+                <p></p>
+                <label for="min-angle-input" class="form-label mt-4">ALT AÇI°</label>
+                <input id="min-angle-input" type="number" class="form-control"
+                        min="20" max="160" step="1" value="30">
+
+                <label for="max-angle-input" class="form-label mt-3">ÜST AÇI°</label>
+                <input id="max-angle-input" type="number" class="form-control"
+                       min="20" max="160" step="1" value="150">
+        
+
+
+
+                <label for="alert-input" class="form-label mt-3">
+                    Uyarı mesafesi (cm)
+                </label>
+                <input id="alert-input" type="number" class="form-control"
+                       min="5" max="150" step="1" value="50">
+                
+
+                <button class="btn btn-primary mt-2" id="apply-alert-button" type="button">Uygula</button>
+                <p id="settings-message" role="status"></p>
+            </section>
+        </div>
+    </main>
+
+    <script src="app.js" defer></script>
+</body>
+</html>
