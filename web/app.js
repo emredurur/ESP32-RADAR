@@ -17,13 +17,13 @@ const ctx = radarCanvas.getContext("2d");
 
 
 
-startButton.addEventListener("click", function(){
-    const state = setScanRunning(true);
+startButton.addEventListener("click", async function(){
+    const state = await transport.setScanRunning(true);
     renderState(state);
 });
 
-stopButton.addEventListener("click", function(){
-    const state = setScanRunning(false);
+stopButton.addEventListener("click", async function(){
+    const state = await transport.setScanRunning(false);
     renderState(state);
 });
 
@@ -33,8 +33,8 @@ removeButton.addEventListener("click",function(){
 });
 
 
-applyAlertButton.addEventListener("click", function () {
-    const result = applySettings({
+applyAlertButton.addEventListener("click", async function () {
+    const result = await  transport.applySettings({
         minAngle: Number(minAngleInput.value),
         maxAngle: Number(maxAngleInput.value),
         alertCm: Number(alertInput.value)
