@@ -191,3 +191,4 @@ function removeFirstObstacle() {
     obstacles[0].active = false;
 }
 
+setInterval(advanceScan, 300);

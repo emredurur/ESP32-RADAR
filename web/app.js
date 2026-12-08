@@ -51,13 +51,6 @@ applyAlertButton.addEventListener("click", async function () {
 
 
 
-setInterval(function () {
-    const state = advanceScan();
-    renderState(state);
-}, 300);
-
-
-
 function drawRadar(state){
     ctx.clearRect(0, 0, radarCanvas.width, radarCanvas.height);
     ctx.strokeStyle = "#495057";
@@ -86,7 +79,7 @@ function drawRadar(state){
 
 
 
-refreshState();
+pollState();
 
 function drawObstacle(angle, distanceCm, alertLimitCm) {
     // Konumu hesapla, ardından noktayı çiz.
@@ -158,10 +151,18 @@ function renderState(state) {
 }
 
 
-
-
-
 async function refreshState() {
     const state = await transport.getState();
     renderState(state);
+}
+
+
+async function pollState() {
+    try {
+        await refreshState();
+    } catch (error) {
+        console.error("Durum okunamadı:", error);
+    } finally {
+        setTimeout(pollState, 200);
+    }
 }
