@@ -10,7 +10,7 @@ const applyAlertButton =document.getElementById("apply-alert-button");
 const settingsMessage = document.getElementById("settings-message");
 const minAngleInput = document.getElementById("min-angle-input");
 const maxAngleInput = document.getElementById("max-angle-input");
-
+const connectionStatus = document.getElementById("connection-status");
 const ctx = radarCanvas.getContext("2d");
 
 
@@ -48,6 +48,23 @@ applyAlertButton.addEventListener("click", async function () {
     settingsMessage.textContent = "Ayarlar güncellendi.";
     renderState(result);
 });
+
+
+
+function showConnectionStatus (isConnected)
+{
+    if(isConnected)
+    {
+        connectionStatus.textContent = "Veri Durumu: Güncel";
+        connectionStatus.className = "text-success";
+    }
+    else
+    {
+        connectionStatus.textContent = "Veri Alınamıyor - Son Görüntü Güncel Değil";
+        connectionStatus.className ="text-danger";
+
+    }
+}
 
 
 
@@ -154,6 +171,7 @@ function renderState(state) {
 async function refreshState() {
     const state = await transport.getState();
     renderState(state);
+    showConnectionStatus(true);
 }
 
 
@@ -162,6 +180,7 @@ async function pollState() {
         await refreshState();
     } catch (error) {
         console.error("Durum okunamadı:", error);
+        showConnectionStatus(false);
     } finally {
         setTimeout(pollState, 200);
     }
