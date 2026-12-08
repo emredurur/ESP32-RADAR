@@ -11,6 +11,7 @@ const settingsMessage = document.getElementById("settings-message");
 const minAngleInput = document.getElementById("min-angle-input");
 const maxAngleInput = document.getElementById("max-angle-input");
 const connectionStatus = document.getElementById("connection-status");
+const commandStatus = document.getElementById("command-status");
 const ctx = radarCanvas.getContext("2d");
 
 
@@ -18,13 +19,36 @@ const ctx = radarCanvas.getContext("2d");
 
 
 startButton.addEventListener("click", async function(){
-    const state = await transport.setScanRunning(true);
-    renderState(state);
+    commandStatus.textContent ="";
+
+    try 
+    {
+        const state =await transport.setScanRunning(true);
+        renderState(state);
+
+    } 
+    catch (error) 
+    {
+        console.error("başlat komutu hatası: ", error);
+        commandStatus.textContent = "Başlat komutunun sonucu doğrulanamadı.";
+        
+    }
 });
 
 stopButton.addEventListener("click", async function(){
-    const state = await transport.setScanRunning(false);
-    renderState(state);
+    commandStatus.textContent = "";
+
+    try 
+    {
+        const state = await transport.setScanRunning(false);
+        renderState(state);
+
+    }
+     catch (error) 
+    {
+        console.error("durdur komutu hatası: ", error)
+        commandStatus.textContent = "Durdur komutunun sonucu doğrulanamadı.";
+    }
 });
 
 removeButton.addEventListener("click",function(){
@@ -34,6 +58,10 @@ removeButton.addEventListener("click",function(){
 
 
 applyAlertButton.addEventListener("click", async function () {
+    commandStatus.textContent = "";
+    settingsMessage.textContent = "";
+    try
+    {
     const result = await  transport.applySettings({
         minAngle: Number(minAngleInput.value),
         maxAngle: Number(maxAngleInput.value),
@@ -47,6 +75,13 @@ applyAlertButton.addEventListener("click", async function () {
 
     settingsMessage.textContent = "Ayarlar güncellendi.";
     renderState(result);
+    }
+    catch(error)
+    {
+        console.error("Ayar komutu hatası:", error);
+        commandStatus.textContent =
+            "Ayar komutunun sonucu doğrulanamadı.";
+    }
 });
 
 
