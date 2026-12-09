@@ -3,11 +3,19 @@ const isSimulation = urlParams.get("mode") === "sim";
 
 const transport = {
     getState: async function () {
-        if(!isSimulation)
+        if(isSimulation)
         {
-            throw new Error("Cihaz İletişimi Henüz Eklenmedi");
+            return getState();
         }
-        return getState();
+        const response = await fetch("/api/state",{
+            cache : "no-store",
+            signal: AbortSignal.timeout(3000)
+        });
+        if(!response.ok)
+        {
+            throw new Error("Durum isteği başarısız: HTTP " + response.status);
+        }
+        return await response.json();
     },
 
     setScanRunning: async function (running) {
