@@ -19,11 +19,28 @@ const transport = {
     },
 
     setScanRunning: async function (running) {
-        if(!isSimulation)
+        if(isSimulation)
             {
-                throw new Error("Cihaz İletişimi Henüz Eklenmedi");
+                return setScanRunning(running);
             }
-        return setScanRunning(running);
+
+            const response = await fetch("/api/scan",{
+                method : "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    running: running
+                }),
+                signal: AbortSignal.timeout(3000)
+
+            });
+
+            if(!response.ok)
+            {
+                throw new Error("Tarama komutu başarısız: HTTP " + response.status);                
+            }
+            return await response.json();
     },
 
     applySettings: async function (settings) {
