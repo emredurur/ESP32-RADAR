@@ -13,9 +13,18 @@ const maxAngleInput = document.getElementById("max-angle-input");
 const connectionStatus = document.getElementById("connection-status");
 const commandStatus = document.getElementById("command-status");
 const ctx = radarCanvas.getContext("2d");
+const mode = document.getElementById("mode-label");
 
 
-
+if(isSimulation)
+{
+    mode.textContent = "Mod: Simülasyon";
+}
+else
+{
+    mode.textContent ="Mod: Cihaz";
+    removeButton.hidden = !isSimulation;
+}
 
 
 startButton.addEventListener("click", async function(){
@@ -83,6 +92,9 @@ applyAlertButton.addEventListener("click", async function () {
             "Ayar komutunun sonucu doğrulanamadı.";
     }
 });
+
+
+
 
 
 
