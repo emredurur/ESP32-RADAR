@@ -1,4 +1,6 @@
 const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const state = {
     running: false,
@@ -11,17 +13,50 @@ const state = {
     samples: []
 };
 
+const webRoot = path.join(__dirname, "../web");
+
+const staticFiles = {
+    "/": ["index.html", "text/html"],
+    "/index.html": ["index.html", "text/html"],
+    "/app.js": ["app.js", "text/javascript"],
+    "/simulation.js": ["simulation.js", "text/javascript"],
+    "/transport.js": ["transport.js", "text/javascript"],
+    "/vendor/bootstrap.min.css": ["vendor/bootstrap.min.css", "text/css"]
+};
+
 const server = http.createServer(function (request, response) {
-    if (request.method === "GET" && request.url === "/api/state") {
+    const pathname = new URL(request.url, "http://localhost").pathname;
+    if (request.method === "GET" && pathname === "/api/state") {
         response.writeHead(200, {
             "Content-Type": "application/json; charset=utf-8"
         });
         response.end(JSON.stringify(state));
         return;
     }
+    
+    const file = staticFiles[pathname];
 
-    response.writeHead(404);
-    response.end("Adres bulunamadi");
+    if (request.method === "GET" && file) {
+        const filePath = path.join(webRoot, file[0]);
+
+        fs.readFile(filePath, function (error, content) {
+            if (error) {
+                response.writeHead(500);
+                response.end("Dosya okunamadi");
+                return;
+            }
+
+            response.writeHead(200, {
+                "Content-Type": file[1] + "; charset=utf-8"
+            });
+            response.end(content);
+        });
+
+        return;
+    }
+
+        response.writeHead(404);
+        response.end("Adres bulunamadi");
 });
 
 server.listen(3000, "127.0.0.1", function () {
