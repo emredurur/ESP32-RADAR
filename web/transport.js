@@ -44,11 +44,33 @@ const transport = {
     },
 
     applySettings: async function (settings) {
-        if(!isSimulation)
+
+            if(isSimulation)
             {
-                throw new Error("Cihaz İletişimi Henüz Eklenmedi");
+                return applySettings(settings);
             }
-        return applySettings(settings);
+
+            const response = await fetch("/api/settings",{
+                method: "POST",
+                headers: {
+                    "Content-Type":"application/json"
+                },
+                body: JSON.stringify(settings),
+                signal: AbortSignal.timeout(3000)
+            });
+
+            if(response.status ===400)
+            {
+                return await response.json();
+            }
+
+            if(!response.ok)
+            {
+                throw new Error("Ayar komutu başarısız: HTTP " + response.status);   
+            }
+
+            return await response.json();
+
     }
 };
 
