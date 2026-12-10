@@ -24,17 +24,57 @@ const staticFiles = {
     "/vendor/bootstrap.min.css": ["vendor/bootstrap.min.css", "text/css"]
 };
 
+function sendJson(response, statusCode, data) {
+    response.writeHead(statusCode, {
+        "Content-Type": "application/json; charset=utf-8"
+    });
+    response.end(JSON.stringify(data));
+}
 const server = http.createServer(function (request, response) {
     const pathname = new URL(request.url, "http://localhost").pathname;
+
+    // Güncel cihaz durumunu gönder.
     if (request.method === "GET" && pathname === "/api/state") {
-        response.writeHead(200, {
-            "Content-Type": "application/json; charset=utf-8"
-        });
-        response.end(JSON.stringify(state));
+        sendJson(response, 200, state);
         return;
     }
-    
-    const file = staticFiles[pathname];
+
+    // Başlat ve durdur komutlarını işle.
+    if (request.method === "POST" && pathname === "/api/scan") {
+        let body = "";
+
+        request.setEncoding("utf8");
+
+        request.on("data", function (chunk) {
+            body += chunk;
+        });
+
+        request.on("end", function () {
+            let command;
+
+            try {
+                command = JSON.parse(body);
+            } catch (error) {
+                sendJson(response, 400, { error: "Geçersiz JSON" });
+                return;
+            }
+
+            if (command === null || typeof command.running !== "boolean") {
+                sendJson(response, 400, {
+                    error: "running değeri true veya false olmalı"
+                });
+                return;
+            }
+
+            state.running = command.running;
+            sendJson(response, 200, state);
+        });
+
+        return;
+    }
+
+    // Yalnızca listede tanımladığımız web dosyalarını gönder.
+    const file = Object.hasOwn(staticFiles, pathname) ? staticFiles[pathname] : null;
 
     if (request.method === "GET" && file) {
         const filePath = path.join(webRoot, file[0]);
@@ -55,8 +95,8 @@ const server = http.createServer(function (request, response) {
         return;
     }
 
-        response.writeHead(404);
-        response.end("Adres bulunamadi");
+    response.writeHead(404);
+    response.end("Adres bulunamadi");
 });
 
 server.listen(3000, "127.0.0.1", function () {
