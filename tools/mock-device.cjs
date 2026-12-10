@@ -1,6 +1,7 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const { error } = require("node:console");
 
 const state = {
     running: false,
@@ -30,6 +31,51 @@ function sendJson(response, statusCode, data) {
     });
     response.end(JSON.stringify(data));
 }
+
+
+
+function validateSettings(settings) {
+    if (settings === null || typeof settings !== "object" || Array.isArray(settings)) {
+        return "Ayarlar bir nesne olarak gönderilmeli.";
+    }
+    const newMinAngle = settings.minAngle;
+    const newMaxAngle = settings.maxAngle;
+    const newAlertCm = settings.alertCm;
+
+    if (
+        !Number.isInteger(newMinAngle) ||
+        newMinAngle < 20 ||
+        newMinAngle > 160
+    ) {
+        return "Alt açı için 20–160 arasında bir tam sayı gir.";
+    }
+
+    if (
+        !Number.isInteger(newMaxAngle) ||
+        newMaxAngle < 20 ||
+        newMaxAngle > 160
+    ) {
+       return "Üst açı için 20–160 arasında bir tam sayı gir.";
+    }
+
+    if (newMaxAngle - newMinAngle < 10) {
+       return "Üst açı, alt açıdan en az 10° büyük olmalı.";
+    }
+
+    if (
+        !Number.isInteger(newAlertCm) ||
+        newAlertCm < 5 ||
+        newAlertCm > 150
+    ) {
+
+        return "Uyarı mesafesi için 5–150 arasında bir tam sayı gir.";
+    }
+
+    return null;
+}
+
+
+
 const server = http.createServer(function (request, response) {
     const pathname = new URL(request.url, "http://localhost").pathname;
 
@@ -40,7 +86,7 @@ const server = http.createServer(function (request, response) {
     }
 
     // Başlat ve durdur komutlarını işle.
-    if (request.method === "POST" && pathname === "/api/scan") {
+    if (request.method === "POST" && (pathname === "/api/scan" || pathname === "/api/settings")) {
         let body = "";
 
         request.setEncoding("utf8");
@@ -59,15 +105,37 @@ const server = http.createServer(function (request, response) {
                 return;
             }
 
-            if (command === null || typeof command.running !== "boolean") {
-                sendJson(response, 400, {
-                    error: "running değeri true veya false olmalı"
-                });
+            if(pathname === "/api/scan")
+            {
+                if(command ===null || typeof command.running !== "boolean")
+                {
+                    sendJson(response,400,{error: "running değeri true veya false olmali"});
+                    return;
+                }
+                state.running = command.running;
+                sendJson(response, 200, state);
                 return;
             }
 
-            state.running = command.running;
+            const errorMessage = validateSettings(command);
+
+            if(errorMessage !== null)
+            {
+                sendJson(response, 400, { error: errorMessage });
+                 return;
+            }
+
+            state.settings =
+            {
+                minAngle: command.minAngle,
+                maxAngle: command.maxAngle,
+                alertCm: command.alertCm
+            }
+            state.angle = state.settings.minAngle;
+            state.samples =[];
+            
             sendJson(response, 200, state);
+
         });
 
         return;

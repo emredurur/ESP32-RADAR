@@ -94,6 +94,9 @@ function setScanRunning(running) {
 
 
 function validateSettings(settings) {
+    if (settings === null || typeof settings !== "object" || Array.isArray(settings)) {
+        return "Ayarlar bir nesne olarak gönderilmeli.";
+    }
     const newMinAngle = settings.minAngle;
     const newMaxAngle = settings.maxAngle;
     const newAlertCm = settings.alertCm;
