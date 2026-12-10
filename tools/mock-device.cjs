@@ -13,7 +13,7 @@ const state = {
     },
     samples: []
 };
-
+let direction = 1;
 const webRoot = path.join(__dirname, "../web");
 
 const staticFiles = {
@@ -75,6 +75,30 @@ function validateSettings(settings) {
 }
 
 
+function advanceScan()
+{
+    if(!state.running)
+    {
+        return;
+    }
+    state.angle += 5 * direction;
+
+    if (state.angle >= state.settings.maxAngle) 
+    {
+        state.angle = state.settings.maxAngle;
+        direction= -1;
+    }
+    else if (state.angle <= state.settings.minAngle)
+    {
+        state.angle = state.settings.minAngle;
+        direction =  1;
+    }
+}
+
+setInterval(advanceScan, 300);
+
+
+
 
 const server = http.createServer(function (request, response) {
     const pathname = new URL(request.url, "http://localhost").pathname;
@@ -132,6 +156,7 @@ const server = http.createServer(function (request, response) {
                 alertCm: command.alertCm
             }
             state.angle = state.settings.minAngle;
+            direction = 1;
             state.samples =[];
             
             sendJson(response, 200, state);
