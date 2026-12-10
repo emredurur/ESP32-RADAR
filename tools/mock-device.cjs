@@ -14,6 +14,11 @@ const state = {
     samples: []
 };
 let direction = 1;
+let measurementSeq = 0;
+const obstacles = [
+    { angle: 60, distanceCm: 40},
+    { angle: 115, distanceCm: 95}
+];
 const webRoot = path.join(__dirname, "../web");
 
 const staticFiles = {
@@ -75,6 +80,41 @@ function validateSettings(settings) {
 }
 
 
+function measureCurrentAngle()
+{
+    let distanceCm =null;
+    obstacles.forEach(function(obstacle)
+    {
+        if (obstacle.angle === state.angle) {
+            distanceCm = obstacle.distanceCm;
+        }
+    });
+
+    measurementSeq +=1;
+
+    const sample ={
+        angle: state.angle,
+        distanceCm:  distanceCm,
+        seq: measurementSeq
+    }   
+
+    const index = state.samples.findIndex(function(existingSample){
+        return existingSample.angle === state.angle;
+});
+
+    if(index === -1)
+    {
+        state.samples.push(sample);
+    }
+    else
+    {
+        state.samples[index] = sample;
+    }
+}
+
+
+
+
 function advanceScan()
 {
     if(!state.running)
@@ -93,6 +133,7 @@ function advanceScan()
         state.angle = state.settings.minAngle;
         direction =  1;
     }
+    measureCurrentAngle();
 }
 
 setInterval(advanceScan, 300);
@@ -136,7 +177,13 @@ const server = http.createServer(function (request, response) {
                     sendJson(response,400,{error: "running değeri true veya false olmali"});
                     return;
                 }
+                const wasRunning = state.running;
                 state.running = command.running;
+                
+                if(state.running && !wasRunning)
+                {
+                    measureCurrentAngle();
+                }
                 sendJson(response, 200, state);
                 return;
             }
@@ -158,6 +205,9 @@ const server = http.createServer(function (request, response) {
             state.angle = state.settings.minAngle;
             direction = 1;
             state.samples =[];
+            if (state.running) {
+                measureCurrentAngle();
+            }
             
             sendJson(response, 200, state);
 
