@@ -1,14 +1,39 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
+#include <ArduinoJson.h>
 
 const char wifiName[] = "Radar-ESP32";
 const char wifiPassword[] = "Radar12345";
 WebServer server(80);
+bool isRunning = false;
+int currentAngle = 30;
+int minAngle = 30;
+int maxAngle = 150;
+int alertCm = 50;
 
 void handleRoot() {
     server.send(200, "text/plain; charset=utf-8", "Merhaba! Bu cevap ESP32'den geldi...");
 }
+
+
+void handleState(){
+
+    JsonDocument doc;
+    doc["running"] = isRunning;
+    doc["angle"] = currentAngle;
+    doc["settings"]["minAngle"] = minAngle;
+    doc["settings"]["maxAngle"] = maxAngle;
+    doc["settings"]["alertCm"] = alertCm;
+    doc["samples"].to<JsonArray>();
+
+    String responseText;
+    serializeJson(doc,responseText);
+    server.send(200, "application/json", responseText);
+
+}
+
+
 
 void setup() {
     Serial.begin(115200);
@@ -40,6 +65,7 @@ void setup() {
         Serial.print("ESP32 IP adresi: ");
         Serial.println(WiFi.softAPIP());
         server.on("/", HTTP_GET, handleRoot);
+        server.on("/api/state", HTTP_GET, handleState);
         server.begin();
         Serial.println("HTTP sunucusu hazir.");
 
