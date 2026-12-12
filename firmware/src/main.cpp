@@ -1,8 +1,14 @@
 #include <Arduino.h>
 #include <WiFi.h>
+#include <WebServer.h>
 
 const char wifiName[] = "Radar-ESP32";
 const char wifiPassword[] = "Radar12345";
+WebServer server(80);
+
+void handleRoot() {
+    server.send(200, "text/plain; charset=utf-8", "Merhaba! Bu cevap ESP32'den geldi...");
+}
 
 void setup() {
     Serial.begin(115200);
@@ -33,12 +39,16 @@ void setup() {
         Serial.println(wifiName);
         Serial.print("ESP32 IP adresi: ");
         Serial.println(WiFi.softAPIP());
+        server.on("/", HTTP_GET, handleRoot);
+        server.begin();
+        Serial.println("HTTP sunucusu hazir.");
+
     } else {
         Serial.println("Wi-Fi agi baslatilamadi.");
     }
 }
 
 void loop() {
-    Serial.println("Radar ESP32: program calisiyor");
-    delay(1000);
+    server.handleClient();
+    delay(2);
 }
