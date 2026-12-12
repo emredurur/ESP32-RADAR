@@ -12,6 +12,11 @@ int minAngle = 30;
 int maxAngle = 150;
 int alertCm = 50;
 
+const int trigPin = 21;
+const int echoPin = 47;
+
+unsigned long lastMeasurementMs = 0;
+
 void handleRoot() {
     server.send(200, "text/plain; charset=utf-8", "Merhaba! Bu cevap ESP32'den geldi...");
 }
@@ -112,10 +117,33 @@ void handleSettings() {
 
 
 
+float readDistanceCm() {
+    digitalWrite(trigPin, LOW);
+    delayMicroseconds(2);
+
+    digitalWrite(trigPin, HIGH);
+    delayMicroseconds(10);
+    digitalWrite(trigPin, LOW);
+
+    const unsigned long durationUs =
+        pulseIn(echoPin, HIGH, 30000);
+
+    if (durationUs == 0) {
+        return -1.0f;
+    }
+
+    return durationUs * 0.0343f / 2.0f;
+}
+
+
+
 
 
 void setup() {
     Serial.begin(115200);
+    pinMode(trigPin, OUTPUT);
+    digitalWrite(trigPin, LOW);
+    pinMode(echoPin, INPUT);
     delay(1000);
 
     Serial.println("--- Kart bilgileri ---");
@@ -157,5 +185,22 @@ void setup() {
 
 void loop() {
     server.handleClient();
+
+    const unsigned long now = millis();
+
+    if (now - lastMeasurementMs >= 500) {
+        lastMeasurementMs = now;
+
+        const float distanceCm = readDistanceCm();
+
+        if (distanceCm < 0) {
+            Serial.println("Olcum alinamadi.");
+        } else {
+            Serial.print("Mesafe: ");
+            Serial.print(distanceCm, 1);
+            Serial.println(" cm");
+        }
+    }
+
     delay(2);
 }
