@@ -34,6 +34,36 @@ void handleState(){
 }
 
 
+void handleScan() {
+    JsonDocument doc;
+
+    DeserializationError error =
+        deserializeJson(doc, server.arg("plain"));
+
+    if (error) {
+        server.send(
+            400,
+            "application/json",
+            R"({"error":"Gecersiz JSON"})"
+        );
+        return;
+    }
+
+    if (!doc["running"].is<bool>()) {
+        server.send(
+            400,
+            "application/json",
+            R"({"error":"running true veya false olmali"})"
+        );
+        return;
+    }
+
+    isRunning = doc["running"].as<bool>();
+
+    handleState();
+}
+
+
 
 void setup() {
     Serial.begin(115200);
@@ -66,6 +96,7 @@ void setup() {
         Serial.println(WiFi.softAPIP());
         server.on("/", HTTP_GET, handleRoot);
         server.on("/api/state", HTTP_GET, handleState);
+        server.on("/api/scan", HTTP_POST, handleScan);
         server.begin();
         Serial.println("HTTP sunucusu hazir.");
 
