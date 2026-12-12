@@ -14,6 +14,7 @@ int alertCm = 50;
 
 const int trigPin = 21;
 const int echoPin = 47;
+const int servoPin = 14;
 
 unsigned long lastMeasurementMs = 0;
 
@@ -137,6 +138,39 @@ float readDistanceCm() {
 
 
 
+void testServo() {
+    const bool ready = ledcAttach(servoPin, 50, 12);
+
+    if (!ready) {
+        Serial.println("Servo sinyali baslatilamadi.");
+        return;
+    }
+
+    Serial.println("Servo denemesi basliyor.");
+
+    ledcWrite(servoPin, 307);  // Orta konum
+    delay(800);
+    
+    ledcWrite(servoPin, 266);  // Ortanın bir tarafı
+    delay(800);
+    
+    ledcWrite(servoPin, 307);  // Tekrar orta
+    delay(800);
+    
+    ledcWrite(servoPin, 348);  // Ortanın diğer tarafı
+    delay(800);
+    
+    ledcWrite(servoPin, 307);  // Son konum: orta
+    delay(800);
+    
+    ledcDetach(servoPin);
+    pinMode(servoPin, OUTPUT);
+    digitalWrite(servoPin, LOW);
+
+    Serial.println("Servo denemesi bitti.");
+}
+
+
 
 
 void setup() {
@@ -145,6 +179,7 @@ void setup() {
     digitalWrite(trigPin, LOW);
     pinMode(echoPin, INPUT);
     delay(1000);
+    testServo();
 
     Serial.println("--- Kart bilgileri ---");
 
