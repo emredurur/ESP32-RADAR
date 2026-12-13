@@ -9,6 +9,8 @@ const char wifiPassword[] = "Radar12345";
 WebServer server(80);
 bool fileSystemReady = false;
 bool isRunning = false;
+const int allowedMinAngle = 60;
+const int allowedMaxAngle = 120;
 int currentAngle = 75;
 int minAngle = 75;
 int maxAngle = 105;
@@ -179,11 +181,11 @@ void handleSettings() {
     const int newMaxAngle = doc["maxAngle"].as<int>();
     const int newAlertCm = doc["alertCm"].as<int>();
 
-    if (newMinAngle < 75 || newMinAngle > 105 ||
-        newMaxAngle < 75 || newMaxAngle > 105 ||
+    if (newMinAngle < allowedMinAngle || newMinAngle > allowedMaxAngle ||
+        newMaxAngle < allowedMinAngle || newMaxAngle > allowedMaxAngle ||
         newMaxAngle - newMinAngle < 10) {
         server.send(400, "application/json",
-                    R"({"error":"Acilar 75-105 arasinda, ust aci en az 10 derece buyuk olmali"})");
+            R"({"error":"Acilar izin verilen sinirlar icinde, aralik en az 10 derece olmali"})");
         return;
     }
 
@@ -224,8 +226,8 @@ float readDistanceCm() {
 
 
 void setServoAngle(int angle) {
-    if (angle < 75 || angle > 105) {
-        Serial.println("Deneme acisi 75-105 arasinda olmali.");
+    if (angle < allowedMinAngle || angle > allowedMaxAngle) {
+        Serial.println("Hedef aci izin verilen sinirlarin disinda.");
         return;
     }
 
