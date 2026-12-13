@@ -16,7 +16,17 @@ const int trigPin = 21;
 const int echoPin = 47;
 const int servoPin = 14;
 
-unsigned long lastMeasurementMs = 0;
+
+float latestDistanceCm = -1.0f;
+struct RadarSample {
+    bool measured = false;
+    float distanceCm = -1.0f;
+    unsigned long seq = 0;
+};
+
+RadarSample samples[181];
+unsigned long measurementSeq = 0;
+
 
 const int servoTestAngles[] = {90, 75, 90, 105, 90};
 
@@ -35,10 +45,32 @@ void handleState(){
     JsonDocument doc;
     doc["running"] = isRunning;
     doc["angle"] = currentAngle;
+    if (latestDistanceCm < 0) {
+        doc["distanceCm"] = nullptr;
+    } else {
+        doc["distanceCm"] = latestDistanceCm;
+    }
     doc["settings"]["minAngle"] = minAngle;
     doc["settings"]["maxAngle"] = maxAngle;
     doc["settings"]["alertCm"] = alertCm;
-    doc["samples"].to<JsonArray>();
+    JsonArray sampleList = doc["samples"].to<JsonArray>();
+
+    for (int angle = 0; angle <= 180; angle++) {
+        if (!samples[angle].measured) {
+            continue;
+        }
+
+        JsonObject item = sampleList.add<JsonObject>();
+
+        item["angle"] = angle;
+        item["seq"] = samples[angle].seq;
+
+        if (samples[angle].distanceCm < 0) {
+            item["distanceCm"] = nullptr;
+        } else {
+            item["distanceCm"] = samples[angle].distanceCm;
+        }
+    }
 
     String responseText;
     serializeJson(doc,responseText);
@@ -171,6 +203,7 @@ void setServoAngle(int angle) {
 
     ledcWrite(servoPin, duty);
     currentAngle = angle;
+    latestDistanceCm = -1.0f;
 }
 
 
@@ -184,6 +217,10 @@ bool testServo() {
     if (!ready) {
         Serial.println("Servo sinyali baslatilamadi.");
         return false;
+    }
+
+    for (int angle = 0; angle <= 180; angle++) {
+        samples[angle].measured = false;
     }
 
     servoTestStep = 0;
@@ -218,18 +255,29 @@ void updateServoTest(unsigned long now) {
         return;
     }
 
-    lastServoStepMs = now;
+    latestDistanceCm = readDistanceCm();
+
+    if (latestDistanceCm > 150.0f) {
+        latestDistanceCm = -1.0f;
+    }
+
+    measurementSeq++;
+
+    samples[currentAngle].measured = true;
+    samples[currentAngle].distanceCm = latestDistanceCm;
+    samples[currentAngle].seq = measurementSeq;
+
     servoTestStep++;
 
     if (servoTestStep >= 5) {
         stopServoTest();
-        Serial.println("Servo denemesi bitti.");
+        Serial.println("Olcumlu servo denemesi bitti.");
         return;
     }
 
     setServoAngle(servoTestAngles[servoTestStep]);
+    lastServoStepMs = millis();
 }
-
 
 
 void setup() {
@@ -283,20 +331,6 @@ void loop() {
 
     const unsigned long now = millis();
     updateServoTest(now);
-
-    if (now - lastMeasurementMs >= 500) {
-        lastMeasurementMs = now;
-
-        const float distanceCm = readDistanceCm();
-
-        if (distanceCm < 0) {
-            Serial.println("Olcum alinamadi.");
-        } else {
-            Serial.print("Mesafe: ");
-            Serial.print(distanceCm, 1);
-            Serial.println(" cm");
-        }
-    }
 
     delay(2);
 }
