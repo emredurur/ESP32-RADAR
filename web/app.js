@@ -24,10 +24,10 @@ else
 {
     mode.textContent ="Mod: Cihaz";
     removeButton.hidden = !isSimulation;
-    minAngleInput.min = "60";
-    minAngleInput.max = "120";
-    maxAngleInput.min = "60";
-    maxAngleInput.max = "120";
+    minAngleInput.min = "45";
+    minAngleInput.max = "135";
+    maxAngleInput.min = "45";
+    maxAngleInput.max = "135";
 }
 
 
