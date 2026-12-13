@@ -21,8 +21,9 @@ unsigned long lastMeasurementMs = 0;
 const int servoTestAngles[] = {90, 75, 90, 105, 90};
 
 int servoTestStep = 0;
-bool servoTestActive = false;
 unsigned long lastServoStepMs = 0;
+bool testServo();
+void stopServoTest();
 
 void handleRoot() {
     server.send(200, "text/plain; charset=utf-8", "Merhaba! Bu cevap ESP32'den geldi...");
@@ -70,8 +71,21 @@ void handleScan() {
         return;
     }
 
-    isRunning = doc["running"].as<bool>();
+    const bool requestedRunning = doc["running"].as<bool>();
 
+    if (requestedRunning) {
+        if (!testServo()) {
+            server.send(
+                500,
+                "application/json",
+                R"({"error":"Servo denemesi baslatilamadi"})"
+            );
+            return;
+        }
+    } else {
+        stopServoTest();
+    }
+    
     handleState();
 }
 
@@ -117,7 +131,7 @@ void handleSettings() {
     minAngle = newMinAngle;
     maxAngle = newMaxAngle;
     alertCm = newAlertCm;
-    currentAngle = minAngle;
+   
 
     handleState();
 }
@@ -156,30 +170,47 @@ void setServoAngle(int angle) {
         pulseUs * 4096UL / 20000UL;
 
     ledcWrite(servoPin, duty);
+    currentAngle = angle;
 }
 
 
+bool testServo() {
+    if (isRunning) {
+        return true;
+    }
 
-void testServo() {
     const bool ready = ledcAttach(servoPin, 50, 12);
 
     if (!ready) {
         Serial.println("Servo sinyali baslatilamadi.");
-        return;
+        return false;
     }
 
     servoTestStep = 0;
-    servoTestActive = true;
+    isRunning = true;
 
     setServoAngle(servoTestAngles[servoTestStep]);
     lastServoStepMs = millis();
 
     Serial.println("Servo denemesi basladi.");
+    return true;
+}
+
+
+void stopServoTest() {
+    if (isRunning) {
+        ledcDetach(servoPin);
+    }
+
+    pinMode(servoPin, OUTPUT);
+    digitalWrite(servoPin, LOW);
+
+    isRunning = false;
 }
 
 
 void updateServoTest(unsigned long now) {
-    if (!servoTestActive) {
+    if (!isRunning) {
         return;
     }
 
@@ -191,11 +222,7 @@ void updateServoTest(unsigned long now) {
     servoTestStep++;
 
     if (servoTestStep >= 5) {
-        ledcDetach(servoPin);
-        pinMode(servoPin, OUTPUT);
-        digitalWrite(servoPin, LOW);
-
-        servoTestActive = false;
+        stopServoTest();
         Serial.println("Servo denemesi bitti.");
         return;
     }
@@ -244,7 +271,7 @@ void setup() {
         server.on("/api/settings", HTTP_POST, handleSettings);
         server.begin();
         Serial.println("HTTP sunucusu hazir.");
-        testServo();
+    
 
     } else {
         Serial.println("Wi-Fi agi baslatilamadi.");
