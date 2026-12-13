@@ -9,8 +9,8 @@ const char wifiPassword[] = "Radar12345";
 WebServer server(80);
 bool fileSystemReady = false;
 bool isRunning = false;
-const int allowedMinAngle = 45;
-const int allowedMaxAngle = 135;
+const int allowedMinAngle = 30;
+const int allowedMaxAngle = 150;
 int currentAngle = 75;
 int minAngle = 75;
 int maxAngle = 105;
@@ -31,7 +31,12 @@ struct RadarSample {
 RadarSample samples[181];
 unsigned long measurementSeq = 0;
 
-const int scanStepDegrees = 5;
+const int scanStepDegrees = 1;
+
+const unsigned long servoStepWaitMs = 80;
+const unsigned long servoStartWaitMs = 800;
+
+bool waitingForFirstMeasurement = false;
 int scanDirection = 1;
 
 unsigned long lastServoStepMs = 0;
@@ -260,6 +265,7 @@ bool startScan() {
 
     scanDirection = 1;
     isRunning = true;
+    waitingForFirstMeasurement = true;
 
     setServoAngle(minAngle);
     lastServoStepMs = millis();
@@ -286,9 +292,16 @@ void updateScan(unsigned long now) {
         return;
     }
 
-    if (now - lastServoStepMs < 800) {
+    const unsigned long waitMs =
+    waitingForFirstMeasurement
+        ? servoStartWaitMs
+        : servoStepWaitMs;
+
+    if (now - lastServoStepMs < waitMs) {
         return;
     }
+
+    waitingForFirstMeasurement = false;
 
     latestDistanceCm = readDistanceCm();
 
