@@ -7,9 +7,9 @@ const char wifiName[] = "Radar-ESP32";
 const char wifiPassword[] = "Radar12345";
 WebServer server(80);
 bool isRunning = false;
-int currentAngle = 30;
-int minAngle = 30;
-int maxAngle = 150;
+int currentAngle = 75;
+int minAngle = 75;
+int maxAngle = 105;
 int alertCm = 50;
 
 const int trigPin = 21;
@@ -27,13 +27,12 @@ struct RadarSample {
 RadarSample samples[181];
 unsigned long measurementSeq = 0;
 
+const int scanStepDegrees = 5;
+int scanDirection = 1;
 
-const int servoTestAngles[] = {90, 75, 90, 105, 90};
-
-int servoTestStep = 0;
 unsigned long lastServoStepMs = 0;
-bool testServo();
-void stopServoTest();
+bool startScan();
+void stopScan();
 
 void handleRoot() {
     server.send(200, "text/plain; charset=utf-8", "Merhaba! Bu cevap ESP32'den geldi...");
@@ -106,16 +105,16 @@ void handleScan() {
     const bool requestedRunning = doc["running"].as<bool>();
 
     if (requestedRunning) {
-        if (!testServo()) {
+        if (!startScan()) {
             server.send(
                 500,
                 "application/json",
-                R"({"error":"Servo denemesi baslatilamadi"})"
+                R"({"error":"Tarama baslatilamadi"})"
             );
             return;
         }
     } else {
-        stopServoTest();
+        stopScan();
     }
     
     handleState();
@@ -123,6 +122,16 @@ void handleScan() {
 
 
 void handleSettings() {
+
+    if (isRunning) {
+        server.send(
+            400,
+            "application/json",
+            R"({"error":"Ayarlari degistirmeden once taramayi durdur"})"
+        );
+        return;
+    }
+
     JsonDocument doc;
 
     DeserializationError error =
@@ -146,11 +155,11 @@ void handleSettings() {
     const int newMaxAngle = doc["maxAngle"].as<int>();
     const int newAlertCm = doc["alertCm"].as<int>();
 
-    if (newMinAngle < 20 || newMinAngle > 160 ||
-        newMaxAngle < 20 || newMaxAngle > 160 ||
+    if (newMinAngle < 75 || newMinAngle > 105 ||
+        newMaxAngle < 75 || newMaxAngle > 105 ||
         newMaxAngle - newMinAngle < 10) {
         server.send(400, "application/json",
-                    R"({"error":"Acilar 20-160 arasinda, ust aci en az 10 derece buyuk olmali"})");
+                    R"({"error":"Acilar 75-105 arasinda, ust aci en az 10 derece buyuk olmali"})");
         return;
     }
 
@@ -207,13 +216,13 @@ void setServoAngle(int angle) {
 }
 
 
-bool testServo() {
+bool startScan() {
     if (isRunning) {
         return true;
     }
 
     const bool ready = ledcAttach(servoPin, 50, 12);
-
+    
     if (!ready) {
         Serial.println("Servo sinyali baslatilamadi.");
         return false;
@@ -223,18 +232,18 @@ bool testServo() {
         samples[angle].measured = false;
     }
 
-    servoTestStep = 0;
+    scanDirection = 1;
     isRunning = true;
 
-    setServoAngle(servoTestAngles[servoTestStep]);
+    setServoAngle(minAngle);
     lastServoStepMs = millis();
 
-    Serial.println("Servo denemesi basladi.");
+    Serial.println("Tarama basladi.");
     return true;
 }
 
 
-void stopServoTest() {
+void stopScan() {
     if (isRunning) {
         ledcDetach(servoPin);
     }
@@ -246,7 +255,7 @@ void stopServoTest() {
 }
 
 
-void updateServoTest(unsigned long now) {
+void updateScan(unsigned long now) {
     if (!isRunning) {
         return;
     }
@@ -267,15 +276,23 @@ void updateServoTest(unsigned long now) {
     samples[currentAngle].distanceCm = latestDistanceCm;
     samples[currentAngle].seq = measurementSeq;
 
-    servoTestStep++;
-
-    if (servoTestStep >= 5) {
-        stopServoTest();
-        Serial.println("Olcumlu servo denemesi bitti.");
-        return;
+    if (currentAngle >= maxAngle) 
+    {
+        scanDirection = -1;
+    } else if (currentAngle <= minAngle) 
+    {
+        scanDirection = 1;
     }
 
-    setServoAngle(servoTestAngles[servoTestStep]);
+    int nextAngle = currentAngle + scanStepDegrees * scanDirection;
+
+    if (nextAngle > maxAngle) {
+        nextAngle = maxAngle;
+    } else if (nextAngle < minAngle) {
+        nextAngle = minAngle;
+    }
+
+    setServoAngle(nextAngle);
     lastServoStepMs = millis();
 }
 
@@ -330,7 +347,7 @@ void loop() {
     server.handleClient();
 
     const unsigned long now = millis();
-    updateServoTest(now);
+    updateScan(now);
 
     delay(2);
 }
