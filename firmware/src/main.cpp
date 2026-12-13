@@ -2,10 +2,12 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <ArduinoJson.h>
+#include <LittleFS.h>
 
 const char wifiName[] = "Radar-ESP32";
 const char wifiPassword[] = "Radar12345";
 WebServer server(80);
+bool fileSystemReady = false;
 bool isRunning = false;
 int currentAngle = 75;
 int minAngle = 75;
@@ -35,7 +37,29 @@ bool startScan();
 void stopScan();
 
 void handleRoot() {
-    server.send(200, "text/plain; charset=utf-8", "Merhaba! Bu cevap ESP32'den geldi...");
+    if (!fileSystemReady) {
+        server.send(
+            503,
+            "text/plain; charset=utf-8",
+            "Web dosya sistemi hazir degil."
+        );
+        return;
+    }
+
+    File page = LittleFS.open("/index.html", "r");
+
+    if (!page) {
+        server.send(
+            404,
+            "text/plain; charset=utf-8",
+            "index.html bulunamadi."
+        );
+        return;
+    }
+
+    server.sendHeader("Cache-Control", "no-store");
+    server.streamFile(page, "text/html; charset=utf-8");
+    page.close();
 }
 
 
@@ -320,6 +344,16 @@ void setup() {
     Serial.print("PSRAM (MiB): ");
     Serial.println(ESP.getPsramSize() / (1024.0 * 1024.0), 2);
 
+
+    fileSystemReady = LittleFS.begin(false);
+
+    if (fileSystemReady) {
+        Serial.println("Web dosya sistemi hazir.");
+    } else {
+        Serial.println("LittleFS acilamadi. Dosya sistemi yuklemesini kontrol et.");
+    }
+
+
     WiFi.mode(WIFI_AP);
 
     bool apStarted = WiFi.softAP(wifiName, wifiPassword);
@@ -334,6 +368,26 @@ void setup() {
         server.on("/api/state", HTTP_GET, handleState);
         server.on("/api/scan", HTTP_POST, handleScan);
         server.on("/api/settings", HTTP_POST, handleSettings);
+        if (fileSystemReady) {
+            server.serveStatic(
+                "/simulation.js", LittleFS, "/simulation.js", "no-store"
+            );
+        
+            server.serveStatic(
+                "/transport.js", LittleFS, "/transport.js", "no-store"
+            );
+        
+            server.serveStatic(
+                "/app.js", LittleFS, "/app.js", "no-store"
+            );
+        
+            server.serveStatic(
+                "/vendor/bootstrap.min.css",
+                LittleFS,
+                "/vendor/bootstrap.min.css",
+                "no-store"
+            );
+        }
         server.begin();
         Serial.println("HTTP sunucusu hazir.");
     

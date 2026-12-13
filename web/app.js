@@ -14,7 +14,7 @@ const connectionStatus = document.getElementById("connection-status");
 const commandStatus = document.getElementById("command-status");
 const ctx = radarCanvas.getContext("2d");
 const mode = document.getElementById("mode-label");
-
+let settingsInitialized = false;
 
 if(isSimulation)
 {
@@ -24,6 +24,10 @@ else
 {
     mode.textContent ="Mod: Cihaz";
     removeButton.hidden = !isSimulation;
+    minAngleInput.min = "75";
+    minAngleInput.max = "105";
+    maxAngleInput.min = "75";
+    maxAngleInput.max = "105";
 }
 
 
@@ -182,6 +186,14 @@ function drawRangeRing(distanceCm){
 
 
 function renderState(state) {
+
+        if (!settingsInitialized) {
+            minAngleInput.value = state.settings.minAngle;
+            maxAngleInput.value = state.settings.maxAngle;
+            alertInput.value = state.settings.alertCm;
+        
+            settingsInitialized = true;
+        }
 
 
         if (state.running == true)
