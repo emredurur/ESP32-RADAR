@@ -18,6 +18,12 @@ const int servoPin = 14;
 
 unsigned long lastMeasurementMs = 0;
 
+const int servoTestAngles[] = {90, 75, 90, 105, 90};
+
+int servoTestStep = 0;
+bool servoTestActive = false;
+unsigned long lastServoStepMs = 0;
+
 void handleRoot() {
     server.send(200, "text/plain; charset=utf-8", "Merhaba! Bu cevap ESP32'den geldi...");
 }
@@ -138,6 +144,22 @@ float readDistanceCm() {
 
 
 
+void setServoAngle(int angle) {
+    if (angle < 75 || angle > 105) {
+        Serial.println("Deneme acisi 75-105 arasinda olmali.");
+        return;
+    }
+
+    const long pulseUs = map(angle, 0, 180, 500, 2500);
+
+    const unsigned long duty =
+        pulseUs * 4096UL / 20000UL;
+
+    ledcWrite(servoPin, duty);
+}
+
+
+
 void testServo() {
     const bool ready = ledcAttach(servoPin, 50, 12);
 
@@ -146,30 +168,40 @@ void testServo() {
         return;
     }
 
-    Serial.println("Servo denemesi basliyor.");
+    servoTestStep = 0;
+    servoTestActive = true;
 
-    ledcWrite(servoPin, 307);  // Orta konum
-    delay(800);
-    
-    ledcWrite(servoPin, 266);  // Ortanın bir tarafı
-    delay(800);
-    
-    ledcWrite(servoPin, 307);  // Tekrar orta
-    delay(800);
-    
-    ledcWrite(servoPin, 348);  // Ortanın diğer tarafı
-    delay(800);
-    
-    ledcWrite(servoPin, 307);  // Son konum: orta
-    delay(800);
-    
-    ledcDetach(servoPin);
-    pinMode(servoPin, OUTPUT);
-    digitalWrite(servoPin, LOW);
+    setServoAngle(servoTestAngles[servoTestStep]);
+    lastServoStepMs = millis();
 
-    Serial.println("Servo denemesi bitti.");
+    Serial.println("Servo denemesi basladi.");
 }
 
+
+void updateServoTest(unsigned long now) {
+    if (!servoTestActive) {
+        return;
+    }
+
+    if (now - lastServoStepMs < 800) {
+        return;
+    }
+
+    lastServoStepMs = now;
+    servoTestStep++;
+
+    if (servoTestStep >= 5) {
+        ledcDetach(servoPin);
+        pinMode(servoPin, OUTPUT);
+        digitalWrite(servoPin, LOW);
+
+        servoTestActive = false;
+        Serial.println("Servo denemesi bitti.");
+        return;
+    }
+
+    setServoAngle(servoTestAngles[servoTestStep]);
+}
 
 
 
@@ -179,7 +211,7 @@ void setup() {
     digitalWrite(trigPin, LOW);
     pinMode(echoPin, INPUT);
     delay(1000);
-    testServo();
+    
 
     Serial.println("--- Kart bilgileri ---");
 
@@ -212,6 +244,7 @@ void setup() {
         server.on("/api/settings", HTTP_POST, handleSettings);
         server.begin();
         Serial.println("HTTP sunucusu hazir.");
+        testServo();
 
     } else {
         Serial.println("Wi-Fi agi baslatilamadi.");
@@ -222,6 +255,7 @@ void loop() {
     server.handleClient();
 
     const unsigned long now = millis();
+    updateServoTest(now);
 
     if (now - lastMeasurementMs >= 500) {
         lastMeasurementMs = now;
