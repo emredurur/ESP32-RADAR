@@ -119,7 +119,34 @@ function showConnectionStatus (isConnected)
 
 
 
-function drawRadar(state){
+function getVisibleSample(state) {
+    if (!state.running) {
+        return null;
+    }
+
+    let latestSample = null;
+
+    state.samples.forEach(function (sample) {
+        if (latestSample === null || sample.seq > latestSample.seq) {
+            latestSample = sample;
+        }
+    });
+
+    if (latestSample === null || latestSample.distanceCm === null) {
+        return null;
+    }
+
+    const angleDifference =Math.abs(latestSample.angle - state.angle);
+
+    if (angleDifference > 5) {
+        return null;
+    }
+
+    return latestSample;
+}
+
+
+function drawRadar(state, visibleSample){
     ctx.clearRect(0, 0, radarCanvas.width, radarCanvas.height);
     ctx.strokeStyle = "#495057";
     ctx.lineWidth = 1;
@@ -136,13 +163,13 @@ function drawRadar(state){
     ctx.moveTo(300, 300);
     ctx.lineTo(endX, endY);
     ctx.stroke();
-    state.samples.forEach(function (sample) {
-        // Mesafe null değilse bu noktayı çiz.
-        if(sample.distanceCm !== null)
-        {
-            drawObstacle(sample.angle,sample.distanceCm,state.settings.alertCm);
-        }
-    });
+    if (visibleSample !== null) {
+        drawObstacle(
+            visibleSample.angle,
+            visibleSample.distanceCm,
+            state.settings.alertCm
+        );
+    }
 }
 
 
@@ -207,22 +234,16 @@ function renderState(state) {
         }
         angleValue.textContent = state.angle;
 
-        let currentDistance = null;
+        const visibleSample = getVisibleSample(state);
 
-        state.samples.forEach(function (sample) {
-            if (sample.angle === state.angle) {
-                currentDistance = sample.distanceCm;
-            }
-        });
-
-        if (currentDistance == null)
-        {
+        if (visibleSample === null) {
             distanceValue.textContent = "—";
+        } else {
+            distanceValue.textContent =
+                visibleSample.distanceCm.toFixed(1) + " cm";
         }
-        else{
-            distanceValue.textContent = currentDistance + " cm";
-        }
-        drawRadar(state);
+        
+        drawRadar(state, visibleSample);
 
 }
 
