@@ -5,30 +5,21 @@
 #include <LittleFS.h>
 #include "distance_sensor.h"
 #include "servo_control.h"
+#include "scanner.h"
 
 const char wifiName[] = "Radar-ESP32";
 const char wifiPassword[] = "Radar12345";
 WebServer server(80);
 bool fileSystemReady = false;
-bool isRunning = false;
+
 const int allowedMinAngle = 30;
 const int allowedMaxAngle = 150;
-int currentAngle = 75;
+
 int minAngle = 75;
 int maxAngle = 105;
 int alertCm = 50;
 
-
-
-
-float latestDistanceCm = -1.0f;
-struct RadarSample {
-    bool measured = false;
-    float distanceCm = -1.0f;
-    unsigned long seq = 0;
-};
-
-RadarSample samples[181];
+ScanState scanState;
 unsigned long measurementSeq = 0;
 
 const int scanStepDegrees = 1;
@@ -73,12 +64,12 @@ void handleRoot() {
 void handleState(){
 
     JsonDocument doc;
-    doc["running"] = isRunning;
-    doc["angle"] = currentAngle;
-    if (latestDistanceCm < 0) {
+    doc["running"] = scanState.isRunning;
+    doc["angle"] = scanState.currentAngle;
+    if (scanState.latestDistanceCm < 0) {
         doc["distanceCm"] = nullptr;
     } else {
-        doc["distanceCm"] = latestDistanceCm;
+        doc["distanceCm"] = scanState.latestDistanceCm;
     }
     doc["settings"]["minAngle"] = minAngle;
     doc["settings"]["maxAngle"] = maxAngle;
@@ -86,19 +77,19 @@ void handleState(){
     JsonArray sampleList = doc["samples"].to<JsonArray>();
 
     for (int angle = 0; angle <= 180; angle++) {
-        if (!samples[angle].measured) {
+        if (!scanState.samples[angle].measured) {
             continue;
         }
 
         JsonObject item = sampleList.add<JsonObject>();
 
         item["angle"] = angle;
-        item["seq"] = samples[angle].seq;
+        item["seq"] = scanState.samples[angle].seq;
 
-        if (samples[angle].distanceCm < 0) {
+        if (scanState.samples[angle].distanceCm < 0) {
             item["distanceCm"] = nullptr;
         } else {
-            item["distanceCm"] = samples[angle].distanceCm;
+            item["distanceCm"] = scanState.samples[angle].distanceCm;
         }
     }
 
@@ -154,7 +145,7 @@ void handleScan() {
 
 void handleSettings() {
 
-    if (isRunning) {
+    if (scanState.isRunning) {
         server.send(
             400,
             "application/json",
@@ -220,13 +211,13 @@ void setServoAngle(int angle) {
 
     writeServoAngle(angle);
 
-    currentAngle = angle;
-    latestDistanceCm = -1.0f;
+    scanState.currentAngle = angle;
+    scanState.latestDistanceCm = -1.0f;
 }
 
 
 bool startScan() {
-    if (isRunning) {
+    if (scanState.isRunning) {
         return true;
     }
 
@@ -238,11 +229,11 @@ bool startScan() {
     }
 
     for (int angle = 0; angle <= 180; angle++) {
-        samples[angle].measured = false;
+        scanState.samples[angle].measured = false;
     }
 
     scanDirection = 1;
-    isRunning = true;
+    scanState.isRunning = true;
     waitingForFirstMeasurement = true;
 
     setServoAngle(minAngle);
@@ -254,16 +245,16 @@ bool startScan() {
 
 
 void stopScan() {
-    if (isRunning) {
+    if (scanState.isRunning) {
         endServo();
     }
 
-    isRunning = false;
+    scanState.isRunning = false;
 }
 
 
 void updateScan(unsigned long now) {
-    if (!isRunning) {
+    if (!scanState.isRunning) {
         return;
     }
 
@@ -278,27 +269,27 @@ void updateScan(unsigned long now) {
 
     waitingForFirstMeasurement = false;
 
-    latestDistanceCm = readDistanceCm();
+    scanState.latestDistanceCm = readDistanceCm();
 
-    if (latestDistanceCm > 150.0f) {
-        latestDistanceCm = -1.0f;
+    if (scanState.latestDistanceCm > 150.0f) {
+        scanState.latestDistanceCm = -1.0f;
     }
 
     measurementSeq++;
 
-    samples[currentAngle].measured = true;
-    samples[currentAngle].distanceCm = latestDistanceCm;
-    samples[currentAngle].seq = measurementSeq;
+    scanState.samples[scanState.currentAngle].measured =true;
+    scanState.samples[scanState.currentAngle].distanceCm = scanState.latestDistanceCm;
+    scanState.samples[scanState.currentAngle].seq = measurementSeq;
 
-    if (currentAngle >= maxAngle) 
+    if (scanState.currentAngle >= maxAngle) 
     {
         scanDirection = -1;
-    } else if (currentAngle <= minAngle) 
+    } else if (scanState.currentAngle <= minAngle) 
     {
         scanDirection = 1;
     }
 
-    int nextAngle = currentAngle + scanStepDegrees * scanDirection;
+    int nextAngle = scanState.currentAngle + scanStepDegrees * scanDirection;
 
     if (nextAngle > maxAngle) {
         nextAngle = maxAngle;
