@@ -4,6 +4,7 @@
 #include <ArduinoJson.h>
 #include <LittleFS.h>
 #include "distance_sensor.h"
+#include "servo_control.h"
 
 const char wifiName[] = "Radar-ESP32";
 const char wifiPassword[] = "Radar12345";
@@ -18,7 +19,6 @@ int maxAngle = 105;
 int alertCm = 50;
 
 
-const int servoPin = 14;
 
 
 float latestDistanceCm = -1.0f;
@@ -212,19 +212,14 @@ void handleSettings() {
 
 
 
-
 void setServoAngle(int angle) {
     if (angle < allowedMinAngle || angle > allowedMaxAngle) {
         Serial.println("Hedef aci izin verilen sinirlarin disinda.");
         return;
     }
 
-    const long pulseUs = map(angle, 0, 180, 500, 2500);
+    writeServoAngle(angle);
 
-    const unsigned long duty =
-        pulseUs * 4096UL / 20000UL;
-
-    ledcWrite(servoPin, duty);
     currentAngle = angle;
     latestDistanceCm = -1.0f;
 }
@@ -235,7 +230,7 @@ bool startScan() {
         return true;
     }
 
-    const bool ready = ledcAttach(servoPin, 50, 12);
+    const bool ready = beginServo();
     
     if (!ready) {
         Serial.println("Servo sinyali baslatilamadi.");
@@ -260,11 +255,8 @@ bool startScan() {
 
 void stopScan() {
     if (isRunning) {
-        ledcDetach(servoPin);
+        endServo();
     }
-
-    pinMode(servoPin, OUTPUT);
-    digitalWrite(servoPin, LOW);
 
     isRunning = false;
 }
