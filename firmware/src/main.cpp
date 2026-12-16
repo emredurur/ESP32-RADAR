@@ -1,10 +1,11 @@
+// Wi-Fi, HTTP ve ana program
+
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
 #include <ArduinoJson.h>
 #include <LittleFS.h>
 #include "distance_sensor.h"
-#include "servo_control.h"
 #include "scanner.h"
 
 const char wifiName[] = "Radar-ESP32";
@@ -12,27 +13,15 @@ const char wifiPassword[] = "Radar12345";
 WebServer server(80);
 bool fileSystemReady = false;
 
-const int allowedMinAngle = 30;
-const int allowedMaxAngle = 150;
+
 
 int minAngle = 75;
 int maxAngle = 105;
 int alertCm = 50;
 
 ScanState scanState;
-unsigned long measurementSeq = 0;
 
-const int scanStepDegrees = 1;
 
-const unsigned long servoStepWaitMs = 80;
-const unsigned long servoStartWaitMs = 800;
-
-bool waitingForFirstMeasurement = false;
-int scanDirection = 1;
-
-unsigned long lastServoStepMs = 0;
-bool startScan();
-void stopScan();
 
 void handleRoot() {
     if (!fileSystemReady) {
@@ -127,7 +116,7 @@ void handleScan() {
     const bool requestedRunning = doc["running"].as<bool>();
 
     if (requestedRunning) {
-        if (!startScan()) {
+        if (!startScan(scanState, minAngle)) {
             server.send(
                 500,
                 "application/json",
@@ -136,7 +125,7 @@ void handleScan() {
             return;
         }
     } else {
-        stopScan();
+        stopScan(scanState);
     }
     
     handleState();
@@ -203,103 +192,7 @@ void handleSettings() {
 
 
 
-void setServoAngle(int angle) {
-    if (angle < allowedMinAngle || angle > allowedMaxAngle) {
-        Serial.println("Hedef aci izin verilen sinirlarin disinda.");
-        return;
-    }
 
-    writeServoAngle(angle);
-
-    scanState.currentAngle = angle;
-    scanState.latestDistanceCm = -1.0f;
-}
-
-
-bool startScan() {
-    if (scanState.isRunning) {
-        return true;
-    }
-
-    const bool ready = beginServo();
-    
-    if (!ready) {
-        Serial.println("Servo sinyali baslatilamadi.");
-        return false;
-    }
-
-    for (int angle = 0; angle <= 180; angle++) {
-        scanState.samples[angle].measured = false;
-    }
-
-    scanDirection = 1;
-    scanState.isRunning = true;
-    waitingForFirstMeasurement = true;
-
-    setServoAngle(minAngle);
-    lastServoStepMs = millis();
-
-    Serial.println("Tarama basladi.");
-    return true;
-}
-
-
-void stopScan() {
-    if (scanState.isRunning) {
-        endServo();
-    }
-
-    scanState.isRunning = false;
-}
-
-
-void updateScan(unsigned long now) {
-    if (!scanState.isRunning) {
-        return;
-    }
-
-    const unsigned long waitMs =
-    waitingForFirstMeasurement
-        ? servoStartWaitMs
-        : servoStepWaitMs;
-
-    if (now - lastServoStepMs < waitMs) {
-        return;
-    }
-
-    waitingForFirstMeasurement = false;
-
-    scanState.latestDistanceCm = readDistanceCm();
-
-    if (scanState.latestDistanceCm > 150.0f) {
-        scanState.latestDistanceCm = -1.0f;
-    }
-
-    measurementSeq++;
-
-    scanState.samples[scanState.currentAngle].measured =true;
-    scanState.samples[scanState.currentAngle].distanceCm = scanState.latestDistanceCm;
-    scanState.samples[scanState.currentAngle].seq = measurementSeq;
-
-    if (scanState.currentAngle >= maxAngle) 
-    {
-        scanDirection = -1;
-    } else if (scanState.currentAngle <= minAngle) 
-    {
-        scanDirection = 1;
-    }
-
-    int nextAngle = scanState.currentAngle + scanStepDegrees * scanDirection;
-
-    if (nextAngle > maxAngle) {
-        nextAngle = maxAngle;
-    } else if (nextAngle < minAngle) {
-        nextAngle = minAngle;
-    }
-
-    setServoAngle(nextAngle);
-    lastServoStepMs = millis();
-}
 
 
 void setup() {
@@ -380,7 +273,7 @@ void loop() {
     server.handleClient();
 
     const unsigned long now = millis();
-    updateScan(now);
+    updateScan(scanState, now, minAngle, maxAngle);
 
     delay(2);
 }

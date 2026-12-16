@@ -1,3 +1,5 @@
+// Tarama yapıları ve bildirimleri
+
 #pragma once
 
 struct RadarSample {
@@ -12,3 +14,13 @@ struct ScanState {
     float latestDistanceCm = -1.0f;
     RadarSample samples[181];
 };
+
+const int allowedMinAngle = 30;
+const int allowedMaxAngle = 150;
+
+bool startScan(ScanState& scanState, int minAngle);
+
+void stopScan(ScanState& scanState);
+
+void updateScan(ScanState& scanState, unsigned long now, int minAngle, int maxAngle);
+
