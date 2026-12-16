@@ -3,6 +3,7 @@
 #include <WebServer.h>
 #include <ArduinoJson.h>
 #include <LittleFS.h>
+#include "distance_sensor.h"
 
 const char wifiName[] = "Radar-ESP32";
 const char wifiPassword[] = "Radar12345";
@@ -16,8 +17,7 @@ int minAngle = 75;
 int maxAngle = 105;
 int alertCm = 50;
 
-const int trigPin = 21;
-const int echoPin = 47;
+
 const int servoPin = 14;
 
 
@@ -210,23 +210,6 @@ void handleSettings() {
 
 
 
-float readDistanceCm() {
-    digitalWrite(trigPin, LOW);
-    delayMicroseconds(2);
-
-    digitalWrite(trigPin, HIGH);
-    delayMicroseconds(10);
-    digitalWrite(trigPin, LOW);
-
-    const unsigned long durationUs =
-        pulseIn(echoPin, HIGH, 30000);
-
-    if (durationUs == 0) {
-        return -1.0f;
-    }
-
-    return durationUs * 0.0343f / 2.0f;
-}
 
 
 
@@ -338,9 +321,7 @@ void updateScan(unsigned long now) {
 
 void setup() {
     Serial.begin(115200);
-    pinMode(trigPin, OUTPUT);
-    digitalWrite(trigPin, LOW);
-    pinMode(echoPin, INPUT);
+    beginDistanceSensor();
     delay(1000);
     
 
