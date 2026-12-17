@@ -289,6 +289,11 @@ function animateRadar(state) {
         const progress = Math.min(elapsed / 200, 1);
 
         shownAngle = from + difference * progress;
+        const displayAngle = String(Math.round(shownAngle));
+
+        if (angleValue.textContent !== displayAngle) {
+            angleValue.textContent = displayAngle;
+        }
 
         drawRadar(state);
 
@@ -407,7 +412,7 @@ function renderState(state) {
         {
             scanStatus.textContent = "Durum: Durduruldu";
         }
-        angleValue.textContent = state.angle;
+        
 
         const visibleSample = getVisibleSample(state);
 
