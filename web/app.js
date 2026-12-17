@@ -156,9 +156,34 @@ function drawRangeRing(distanceCm){
     ctx.beginPath();
     ctx.arc(300, 300, radius, Math.PI, 2 * Math.PI);
     ctx.stroke();
-    ctx.fillStyle = "#adb5bd";
+    ctx.fillStyle = "#b5c99a";
     ctx.font = "12px sans-serif";
     ctx.fillText(distanceCm + " cm", 306, 300 - radius - 6);
+}
+
+
+
+function drawAngleLabels() {
+    ctx.save();
+
+    ctx.fillStyle = "#b5c99a";
+    ctx.font = "13px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const labelRadius = 282;
+
+    for (let angle = 0; angle <= 180; angle += 30) {
+
+        const radians = angle * Math.PI / 180;
+
+        const x = 300 + labelRadius * Math.cos(radians);
+        const y = 300 - labelRadius * Math.sin(radians);
+
+        ctx.fillText(angle + "°", x, y);
+    }
+
+    ctx.restore();
 }
 
 
@@ -245,12 +270,13 @@ function drawTrail(angle, settings) {
 function drawRadar(state) {
     ctx.clearRect(0, 0, radarCanvas.width, radarCanvas.height);
 
-    ctx.strokeStyle = "#495057";
+    ctx.strokeStyle = "#456b50";
     ctx.lineWidth = 1;
 
     drawRangeRing(50);
     drawRangeRing(100);
     drawRangeRing(150);
+    drawAngleLabels();
 
     if (!state.running) {
         hits.clear();
