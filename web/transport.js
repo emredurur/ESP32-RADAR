@@ -75,5 +75,5 @@ const transport = {
 };
 
 if (isSimulation) {
-    setInterval(advanceScan, 300);
+    setInterval(advanceScan, 60);
 }

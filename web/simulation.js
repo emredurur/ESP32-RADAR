@@ -11,6 +11,8 @@ let currentAngle = minAngle;
 let direction = 1 ;// hareket yönünü tutacak: 1 açıyı artır, -1 açıyı azalt
 let alertCm = 50;
 let measurementSeq = 0;
+const stepDegrees = 1;
+const obstacleHalfWidth = 5;
 
 
 
@@ -19,7 +21,10 @@ function getSimulatedDistance(angle) {
     let distance = null;
 
     obstacles.forEach(function (obstacle) {
-        if (obstacle.angle === angle && obstacle.active) {
+
+        const angleDifference = Math.abs(angle - obstacle.angle);
+
+        if (obstacle.active && angleDifference <= obstacleHalfWidth) {
             distance = obstacle.distanceCm;
         }
     });
@@ -81,9 +86,11 @@ function setScanRunning(running) {
     }
 
     isRunning = running;
-
-    if(isRunning)
-    {
+    
+    if (isRunning) {
+        samples.clear();
+        currentAngle = minAngle;
+        direction = 1;
         measureCurrentAngle();
     }
 
@@ -168,7 +175,7 @@ function advanceScan() {
 
     if(isRunning )
         {
-            currentAngle = currentAngle + 5 * direction;
+            currentAngle += stepDegrees * direction;
             
             if(currentAngle >= maxAngle)
                 {
