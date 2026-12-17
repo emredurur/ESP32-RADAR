@@ -1,7 +1,8 @@
 const samples = new Map();
 const obstacles = [
     { angle: 60, distanceCm: 40, active: true },
-    { angle: 115, distanceCm: 95 , active: true}
+    { angle: 115, distanceCm: 95 , active: true},
+    {angle:90, distanceCm:50, active: true}
 ];
 
 let isRunning = false; // isrunning Taramanın çalışma durumuna verdiğimiz isim.
@@ -86,7 +87,7 @@ function setScanRunning(running) {
     }
 
     isRunning = running;
-    
+
     if (isRunning) {
         samples.clear();
         currentAngle = minAngle;
