@@ -4,6 +4,8 @@ const scanStatus = document.getElementById("scan-status");
 const angleValue = document.getElementById("angle-value");
 const radarCanvas = document.getElementById("radar-canvas");
 const distanceValue = document.getElementById("distance-value");
+const contactValue = document.getElementById("contact-value");
+const sweepValue = document.getElementById("sweep-value");
 const removeButton = document.getElementById("remove-obstacle-button");
 const alertInput = document.getElementById("alert-input");
 const applyAlertButton =document.getElementById("apply-alert-button");
@@ -19,7 +21,9 @@ const hits = new Map();
 let shownAngle = null; // tarayıcının animasyon sırasında gösterdiği açıdır.
 let frameId;
 let sweepDirection = 1;
-
+let previousAngle = null; // 	Önceki açıyı saklar.
+let previousDirection = 0;// 	Önceki hareket yönünü saklar.
+let sweepNumber = 0; // 	Tarama geçişlerini sayar.
 
 if(isSimulation)
 {
@@ -148,6 +152,54 @@ function getVisibleSample(state) {
     }
 
     return latestSample;
+}
+
+function getContact(sample) {
+    if (!sample) {
+        return "Yok";
+    }
+
+    if (sample.angle < 85) {
+        return "Sağ";
+    }
+
+    if (sample.angle > 95) {
+        return "Sol";
+    }
+
+    return "Ön";
+}
+
+
+function updateSweep(state) {
+
+    if (!state.running) {
+        previousAngle = null;
+        return;
+    }
+
+    if (previousAngle === null) {
+        sweepNumber = 1;
+        previousDirection = 0;
+    }
+    else if (state.angle !== previousAngle) {
+
+        const direction =
+            Math.sign(state.angle - previousAngle);
+
+        if (previousDirection !== 0 &&
+            direction !== previousDirection) {
+
+            sweepNumber++;
+        }
+
+        previousDirection = direction;
+    }
+
+    previousAngle = state.angle;
+
+    sweepValue.textContent =
+        String(sweepNumber).padStart(3, "0");
 }
 
 
@@ -358,6 +410,10 @@ function renderState(state) {
         angleValue.textContent = state.angle;
 
         const visibleSample = getVisibleSample(state);
+
+        contactValue.textContent = getContact(visibleSample);
+
+        updateSweep(state);
 
         if (visibleSample === null) {
             distanceValue.textContent = "—";

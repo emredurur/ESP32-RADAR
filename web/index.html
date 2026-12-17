@@ -15,10 +15,38 @@
             <section class="col-12 col-lg-8">
 
                 <h2 class="h3">Tarama Alanı</h2>
-                <p>Açı: <span id="angle-value">30</span>°</p>
-                <p>Mesafe: <span id="distance-value">—</span></p>
                 <canvas id="radar-canvas" width="600" height="320"
                 class="w-100 border rounded bg-black"></canvas>
+
+                <div class="row g-2 text-center bg-black rounded py-3 mt-2 font-monospace">
+
+                        <div class="col-6 col-sm-3">
+                            <small class="text-secondary">AÇI</small>
+                            <div class="fs-4 text-success-emphasis">
+                                <span id="angle-value">30</span>°
+                            </div>
+                        </div>
+
+                        <div class="col-6 col-sm-3">
+                            <small class="text-secondary">MESAFE</small>
+                            <div class="fs-4 text-success-emphasis"
+                                 id="distance-value">—</div>
+                        </div>
+
+                        <div class="col-6 col-sm-3">
+                            <small class="text-secondary">ENGEL</small>
+                            <div class="fs-4 text-success-emphasis"
+                                 id="contact-value">Yok</div>
+                        </div>
+
+                        <div class="col-6 col-sm-3">
+                            <small class="text-secondary">TARAMA</small>
+                            <div class="fs-4 text-success-emphasis"
+                                 id="sweep-value">000</div>
+                        </div>
+                    
+
+                </div>
             </section>
 
             <section class="col-12 col-lg-4">
