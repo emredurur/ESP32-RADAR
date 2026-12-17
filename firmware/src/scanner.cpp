@@ -90,7 +90,8 @@ void updateScan(ScanState& scanState, unsigned long now, int minAngle, int maxAn
 
     scanState.latestDistanceCm = readDistanceCm();
 
-    if (scanState.latestDistanceCm > 150.0f) {
+    if (scanState.latestDistanceCm < 5.0f ||
+        scanState.latestDistanceCm > 150.0f) {
         scanState.latestDistanceCm = -1.0f;
     }
 

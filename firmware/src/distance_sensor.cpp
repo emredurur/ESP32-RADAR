@@ -1,4 +1,4 @@
- //  Bu fonksiyonların nasıl çalıştığını içerir.
+ //  Bu fonksiyonların nasıl çalıştığını içerir. Mesafe ölçümü
 
 #include <Arduino.h>
 #include "distance_sensor.h"
@@ -24,7 +24,7 @@ float readDistanceCm() {
     digitalWrite(trigPin, LOW);
 
     const unsigned long durationUs =
-        pulseIn(echoPin, HIGH, 30000);
+        pulseIn(echoPin, HIGH, 15000);
 
     if (durationUs == 0) {
         return -1.0f;
