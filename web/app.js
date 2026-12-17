@@ -15,6 +15,8 @@ const commandStatus = document.getElementById("command-status");
 const ctx = radarCanvas.getContext("2d");
 const mode = document.getElementById("mode-label");
 let settingsInitialized = false;
+const hits = new Map();
+
 
 if(isSimulation)
 {
@@ -146,56 +148,6 @@ function getVisibleSample(state) {
 }
 
 
-function drawRadar(state, visibleSample){
-    ctx.clearRect(0, 0, radarCanvas.width, radarCanvas.height);
-    ctx.strokeStyle = "#495057";
-    ctx.lineWidth = 1;
-    drawRangeRing(50);
-    drawRangeRing(100);
-    drawRangeRing(150);
-    const radians = state.angle * Math.PI / 180;
-    const endX = 300 + 260 * Math.cos(radians);
-    const endY = 300 - 260 * Math.sin(radians);
-
-    ctx.strokeStyle = "#22c55e";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(300, 300);
-    ctx.lineTo(endX, endY);
-    ctx.stroke();
-    if (visibleSample !== null) {
-        drawObstacle(
-            visibleSample.angle,
-            visibleSample.distanceCm,
-            state.settings.alertCm
-        );
-    }
-}
-
-
-
-pollState();
-
-function drawObstacle(angle, distanceCm, alertLimitCm) {
-    // Konumu hesapla, ardından noktayı çiz.
-    const radians = angle * Math.PI / 180;
-    const radius = distanceCm / 150 * 260;
-    const x = 300 + radius * Math.cos(radians);
-    const y = 300 - radius * Math.sin(radians);
-    ctx.beginPath();
-    ctx.arc(x, y, 4, 0, 2 * Math.PI);
-    //ctx.fillStyle = "#f59e0b";
-    if(distanceCm <= alertLimitCm)
-    {
-        ctx.fillStyle = "#ef4444";
-    }
-    else 
-    {
-        ctx.fillStyle = "#22c55e";
-    }
-    ctx.fill();
-}
-
 function drawRangeRing(distanceCm){
     const radius = distanceCm / 150 * 260;
     ctx.beginPath();
@@ -207,10 +159,91 @@ function drawRangeRing(distanceCm){
 }
 
 
+function drawRay(angle, fromCm, toCm, color, width) {
+    const radians = angle * Math.PI / 180;
+
+    const dx = Math.cos(radians) * 260 / 150;
+    const dy = -Math.sin(radians) * 260 / 150;
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+
+    ctx.beginPath();
+
+    ctx.moveTo(
+        300 + fromCm * dx,
+        300 + fromCm * dy
+    );
+
+    ctx.lineTo(
+        300 + toCm * dx,
+        300 + toCm * dy
+    );
+
+    ctx.stroke();
+}
 
 
 
 
+function drawRadar(state) {
+    ctx.clearRect(0, 0, radarCanvas.width, radarCanvas.height);
+
+    ctx.strokeStyle = "#495057";
+    ctx.lineWidth = 1;
+
+    drawRangeRing(50);
+    drawRangeRing(100);
+    drawRangeRing(150);
+
+    if (!state.running) {
+        hits.clear();
+        return;
+    }
+
+    const now = performance.now();
+
+    drawRay(state.angle, 0, 150, "#9affab", 2);
+
+    state.samples.forEach(function (sample) {
+
+        const angle = sample.angle;
+
+        let hit = hits.get(angle);
+
+        if (sample.distanceCm !== null && sample.seq !== hit?.seq) {
+            hit = {
+                seq: sample.seq,
+                cm: sample.distanceCm,
+                time: now
+            };
+
+            hits.set(angle, hit);
+        }
+
+        drawRay(angle, 0, 150, "#20994c", 1);
+
+        if (!hit) {
+            return;
+        }
+
+        const opacity = 1 - (now - hit.time) / 2000;
+
+        if (opacity <= 0) {
+            return;
+        }
+
+        ctx.globalAlpha = opacity;
+
+        const width = hit.cm <= state.settings.alertCm ? 3 : 2;
+
+        drawRay(angle, hit.cm, 150, "#ff4536", width);
+
+        ctx.globalAlpha = 1;
+    });
+}
+
+pollState();
 
 function renderState(state) {
 
@@ -243,7 +276,7 @@ function renderState(state) {
                 visibleSample.distanceCm.toFixed(1) + " cm";
         }
         
-        drawRadar(state, visibleSample);
+        drawRadar(state);
 
 }
 
