@@ -59,7 +59,7 @@ const transport = {
                 signal: AbortSignal.timeout(3000)
             });
 
-            if(response.status ===400)
+            if(response.status === 400)
             {
                 return await response.json();
             }

@@ -1,3 +1,5 @@
+// Motor kontrolü
+
 #include <Arduino.h>
 #include "servo_control.h"
 
