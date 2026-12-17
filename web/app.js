@@ -16,6 +16,9 @@ const ctx = radarCanvas.getContext("2d");
 const mode = document.getElementById("mode-label");
 let settingsInitialized = false;
 const hits = new Map();
+let shownAngle = null; // tarayıcının animasyon sırasında gösterdiği açıdır.
+let frameId;
+let sweepDirection = 1;
 
 
 if(isSimulation)
@@ -183,8 +186,61 @@ function drawRay(angle, fromCm, toCm, color, width) {
     ctx.stroke();
 }
 
+function animateRadar(state) {
+    cancelAnimationFrame(frameId);
 
+    if (!state.running ||
+        shownAngle === null ||
+        Math.abs(state.angle - shownAngle) > 8) {
 
+        shownAngle = state.angle;
+        sweepDirection = 1;
+    }
+
+    const from = shownAngle;
+    const difference = state.angle - from;
+
+    if (difference !== 0) {
+        sweepDirection = Math.sign(difference);
+    }
+
+    const start = performance.now();
+
+    function frame() {
+        const elapsed = performance.now() - start;
+
+        const progress = Math.min(elapsed / 200, 1);
+
+        shownAngle = from + difference * progress;
+
+        drawRadar(state);
+
+        if (state.running && elapsed < 2100) {
+            frameId = requestAnimationFrame(frame);
+        }
+    }
+
+    frame();
+}
+
+function drawTrail(angle, settings) {
+    ctx.save();
+
+    for (let i = 1; i <= 12; i++) {
+
+        const a = angle - i * sweepDirection;
+
+        if (a < settings.minAngle || a > settings.maxAngle) {
+            break;
+        }
+
+        ctx.globalAlpha = (13 - i) / 24;
+
+        drawRay(a, 0, 150, "#39ff83", 3);
+    }
+
+    ctx.restore();
+}
 
 function drawRadar(state) {
     ctx.clearRect(0, 0, radarCanvas.width, radarCanvas.height);
@@ -203,7 +259,7 @@ function drawRadar(state) {
 
     const now = performance.now();
 
-    drawRay(state.angle, 0, 150, "#9affab", 2);
+    drawTrail(shownAngle, state.settings);
 
     state.samples.forEach(function (sample) {
 
@@ -240,9 +296,17 @@ function drawRadar(state) {
         drawRay(angle, hit.cm, 150, "#ff4536", width);
 
         ctx.globalAlpha = 1;
-    });
-}
+        });
 
+        ctx.save();
+
+        ctx.shadowColor = "#44ff88";
+        ctx.shadowBlur = 8;
+
+        drawRay(shownAngle, 0, 150, "#aaffbb", 2);
+
+        ctx.restore();
+    }
 pollState();
 
 function renderState(state) {
@@ -276,7 +340,7 @@ function renderState(state) {
                 visibleSample.distanceCm.toFixed(1) + " cm";
         }
         
-        drawRadar(state);
+        animateRadar(state);
 
 }
 
