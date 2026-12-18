@@ -2,7 +2,11 @@
 
 [English](README.md) · **Türkçe** | [Kurulum](#kurulum) · [Sistem mimarisi](#sistem-mimarisi) · [Neler öğrendim](#neler-öğrendim)
 
-ESP32-S3, bir servo motor yardımıyla HC-SR04 ultrasonik sensörü döndürür. Tarayıcı, her açıda ölçülen mesafeyi karttan alıp radar ekranına çizer. Böylece bir engelin hangi yönde ve ne kadar uzakta olduğunu gerçek zamanlı olarak görebilirsin.
+ESP32-S3, bir SG90 servo motorla HC-SR04 ultrasonik sensörü birer derece döndürür. Tarayıcıdaki radar ekranı, her ölçümü açısına ve mesafesine göre çizer. Tarama sınırlarını ve uyarı mesafesini aynı ekrandan değiştirebilirsin.
+
+**[Canlı simülasyonu aç](https://emredurur.github.io/ESP32-RADAR/)** · [Cihaz demosunu izle](docs/demo/radar-demo.gif) · [Sürümler](https://github.com/emredurur/ESP32-RADAR/releases)
+
+Simülasyonda **Başlat** düğmesine bas. Çizgi 60° civarına geldiğinde 40 cm uzakta bir engel göreceksin. Uyarı mesafesini 40 cm'nin altına indirip izin renginin nasıl değiştiğini izle.
 
 ![Tarama çizgisi ilerlerken engellerin belirmesi ve izlerin sönmesi](docs/demo/radar-demo.gif)
 
@@ -86,13 +90,13 @@ Derleme Espressif 32 9.0.0, Arduino-ESP32 4.0.0 ve ArduinoJson 7.4.3 ile doğrul
 
 #### 3. USB portunu ve Wi-Fi ağını ayarla
 
-Kartı takmadan önce ve USB-UART üzerinden bağladıktan sonra [port listesini](https://docs.platformio.org/en/latest/core/userguide/device/cmd_list.html) al.
+PlatformIO [yükleme portunu otomatik algılamayı dener](https://docs.platformio.org/en/latest/projectconf/sections/env/options/upload/upload_port.html). Yalnızca bir kart bağlıysa ve doğru port seçiliyorsa Wi-Fi ayarına geçebilirsin. Portu elle seçmek için kartı takmadan önce ve USB-UART üzerinden bağladıktan sonra [port listesini](https://docs.platformio.org/en/latest/core/userguide/device/cmd_list.html) al.
 
 ```bash
 pio device list
 ```
 
-Yeni görünen portu bul. Projedeki `upload_port` ve `monitor_port` değerleri geliştirme sırasında kullanılan Mac'e aittir. `platformio.ini` içinde bu iki satırı kendi portunla değiştir. Örneğin Windows'ta kartın `COM5` olarak görünüyorsa şu değerleri kullan.
+Yeni görünen portu bul. Örneğin Windows'ta kartın `COM5` olarak görünüyorsa `platformio.ini` dosyasındaki `[env:radar_esp32s3]` bölümüne şu satırları ekle.
 
 ```ini
 upload_port = COM5
@@ -101,7 +105,7 @@ monitor_port = COM5
 
 macOS'ta port adı `/dev/cu.usbmodem…`, Linux'ta `/dev/ttyACM0` veya `/dev/ttyUSB0` biçiminde olabilir. Bağladığında görünen tam adı iki satıra da yaz.
 
-[`firmware/src/main.cpp`](firmware/src/main.cpp) dosyasında `wifiName` kartın oluşturacağı ağın adını, `wifiPassword` bu ağın parolasını belirler. Varsayılan ağ adı **Radar-ESP32**. Yüklemeden önce bu ağa özel, [en az 8 karakterlik](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/wifi.html) bir parola belirle. Ev ağının parolasını kullanma. Kişisel parolanı içeren dosyayı GitHub'a gönderme.
+[`firmware/src/main.cpp`](firmware/src/main.cpp) dosyasındaki `wifiName` kartın oluşturduğu ağın adını belirler. Varsayılan ağ adı **Radar-ESP32**. `wifiPassword` değeri herkese açık bir demo parolasıdır. Kendi cihazında kullanmadan önce [en az 8 karakterlik](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/wifi.html) ayrı bir parola belirle ve bu parolayı Git'e kaydetme.
 
 #### 4. Kart yazılımını ve web arayüzünü yükle
 

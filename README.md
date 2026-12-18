@@ -2,7 +2,11 @@
 
 **English** · [Türkçe](README.tr.md) | [Setup](#setup) · [System architecture](#system-architecture) · [What I learned](#what-i-learned)
 
-An ESP32-S3 sweeps an HC-SR04 ultrasonic sensor across a room with a servo motor. A live radar display in the browser shows the direction and distance of each detection.
+An ESP32-S3 moves an HC-SR04 ultrasonic sensor in one-degree steps using an SG90 servo. A browser dashboard plots each reading by angle and distance, with controls for the sweep limits and proximity alerts.
+
+**[Try the live simulation](https://emredurur.github.io/ESP32-RADAR/)** · [Watch the hardware demo](docs/demo/radar-demo.gif) · [Releases](https://github.com/emredurur/ESP32-RADAR/releases)
+
+Click **Başlat** (Start) in the simulator. Look for an obstacle 40 cm away near 60°. Move the alert slider below 40 cm to see the trace change color.
 
 ![Live radar sweep with obstacle traces fading as the sensor moves on](docs/demo/radar-demo.gif)
 
@@ -86,13 +90,13 @@ The firmware was built with Espressif 32 9.0.0, Arduino-ESP32 4.0.0 and ArduinoJ
 
 #### 3. Configure USB and Wi-Fi
 
-Run [the port listing command](https://docs.platformio.org/en/latest/core/userguide/device/cmd_list.html) once before plugging in the board, then again after connecting USB-UART.
+PlatformIO tries to [detect the upload port automatically](https://docs.platformio.org/en/latest/projectconf/sections/env/options/upload/upload_port.html). If it selects the right board, skip ahead to Wi-Fi configuration. To select a port manually, run [the port listing command](https://docs.platformio.org/en/latest/core/userguide/device/cmd_list.html) once before plugging in the board and again after connecting USB-UART.
 
 ```bash
 pio device list
 ```
 
-Find the new port. The repository's `upload_port` and `monitor_port` values refer to the development Mac. Replace both in `platformio.ini` with the exact port on your machine. For example, if Windows lists `COM5`, use these settings.
+Find the new port. For example, if Windows lists `COM5`, add these lines under `[env:radar_esp32s3]` in `platformio.ini`.
 
 ```ini
 upload_port = COM5
@@ -101,7 +105,7 @@ monitor_port = COM5
 
 On macOS, look for a name such as `/dev/cu.usbmodem…`. Linux may list `/dev/ttyACM0` or `/dev/ttyUSB0`.
 
-In [`firmware/src/main.cpp`](firmware/src/main.cpp), `wifiName` names the access point created by the board (default **Radar-ESP32**). Set `wifiPassword` to a dedicated password of [at least eight characters](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/wifi.html) before uploading. Avoid reusing your home Wi-Fi password and keep private credentials out of commits.
+In [`firmware/src/main.cpp`](firmware/src/main.cpp), `wifiName` sets the board's access point name (default **Radar-ESP32**). The default `wifiPassword` is a public demo password. For your own device, choose a dedicated password of [at least eight characters](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/wifi.html) and keep it out of commits.
 
 #### 4. Upload the firmware and web interface
 
