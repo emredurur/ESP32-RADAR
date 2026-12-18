@@ -1,1 +1,11 @@
+# PlatformIO build files
 .pio/
+
+# VS Code local settings
+.vscode/
+
+# macOS system files
+.DS_Store
+
+# Log files
+*.log
