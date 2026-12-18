@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="956" viewBox="0 0 1600 956" role="img" aria-labelledby="title desc">
+  <title id="title">ESP32-S3 Ultrasonic Radar — Circuit schematic / Devre şeması</title>
+  <desc id="desc">USB-UART powers the ESP32-S3 board. Its 5 V and GND pins supply an SG90 and HC-SR04. C1 is a 470 µF, 16 V polarized capacitor across the supply. GPIO14 drives the servo and GPIO21 drives TRIG. ECHO connects through R1 and R2 to GPIO47 at A20. R3, R4 and R5 continue in series from A20 to ground. All five resistors are 1 kΩ.</desc>
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1.1" fill="#263e40"/>
+    </pattern>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #edf7f5 }
+      .mono, .pin, .ref, .socket { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace }
+      .module { fill: #102326; stroke: #547578; stroke-width: 2.5 }
+      .name { font-size: 34px; font-weight: 700; text-anchor: middle }
+      .pin { font-size: 23px; font-weight: 700 }
+      .ref { font-size: 22px; font-weight: 700 }
+      .socket { font-size: 19px; fill: #a9c4c5 }
+      .center { text-anchor: middle }
+      .end { text-anchor: end }
+      .power { fill: #ff9188 }
+      .ground { fill: #c3d6df }
+      .pwm { fill: #ffbe69 }
+      .trigger { fill: #72f6a8 }
+      .echo { fill: #83d8ff }
+      .wire { fill: none; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round }
+      .symbol { fill: none; stroke: #bbdbd9; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+    </style>
+  </defs>
+  <rect width="1600" height="956" fill="#081315"/>
+  <rect y="108" width="1600" height="762" fill="url(#dots)"/>
+  <path d="M56 107H1544M56 870H1544" stroke="#375154" stroke-width="2"/>
+
+  <!-- Header -->
+  <g class="wire" stroke="#72f6a8" stroke-width="3">
+    <circle cx="85" cy="55" r="28"/>
+    <circle cx="85" cy="55" r="16"/>
+    <path d="M85 55L110 30"/>
+  </g>
+  <circle cx="85" cy="55" r="4" fill="#72f6a8"/>
+  <text x="137" y="68" font-size="39" font-weight="700">ESP32-S3 Ultrasonic Radar</text>
+  <text x="1544" y="64" class="end" style="fill:#b6ccce" font-size="26">Circuit schematic  /  Devre şeması</text>
+
+  <!-- Common supply. The row numbers refer to the F–J side of the breadboard. -->
+  <g id="supply-5v">
+    <path class="wire" stroke="#ff9188" d="M120 172H1412 M120 172V418 M358 172V254 M762 172V254 M1412 172V254"/>
+    <g class="power">
+      <circle cx="120" cy="172" r="6.5"/><circle cx="358" cy="172" r="6.5"/>
+      <circle cx="762" cy="172" r="6.5"/><circle cx="1412" cy="172" r="6.5"/>
+    </g>
+    <text x="120" y="153" class="pin power">+5 V</text>
+    <g class="socket">
+      <text x="136" y="214" class="socket">J50</text><text x="374" y="214" class="socket">H50</text>
+      <text x="778" y="214" class="socket">F50</text><text x="1428" y="214" class="socket">G50</text>
+    </g>
+  </g>
+  <g id="common-ground">
+    <path class="wire" stroke="#a4bbc8" d="M120 443V818H1412V624 M358 624V818 M762 624V835 M1000 788V818 M741 835H783 M748 845H776 M756 855H768"/>
+    <g class="ground">
+      <circle cx="120" cy="818" r="6.5"/><circle cx="358" cy="818" r="6.5"/>
+      <circle cx="762" cy="818" r="6.5"/><circle cx="1000" cy="818" r="6.5"/>
+      <circle cx="1412" cy="818" r="6.5"/>
+    </g>
+    <text x="120" y="853" class="pin ground">GND</text>
+    <text x="136" y="795" class="socket">J55</text><text x="374" y="795" class="socket">H55</text>
+    <text x="778" y="795" class="socket">F55</text><text x="1018" y="805" class="socket">A35 → G55</text>
+    <text x="1428" y="795" class="socket">C35</text>
+  </g>
+
+  <!-- C1 is polarized. J50 is positive, J55 is negative. -->
+  <g id="C1">
+    <path class="wire" stroke="#e2f2ef" d="M78 418H162 M78 456Q120 430 162 456"/>
+    <path class="wire" stroke="#ff9188" d="M76 390H96 M86 380V400"/>
+    <path class="wire" stroke="#c3d6df" d="M76 478H96"/>
+    <text x="68" y="305" class="center ref">C1</text>
+    <text x="68" y="337" class="center pin">470 µF</text>
+    <text x="68" y="366" class="center socket">16 V</text>
+  </g>
+
+  <!-- Logical terminals, not the physical pin order. -->
+  <g id="SG90">
+    <rect x="228" y="254" width="260" height="370" rx="14" class="module"/>
+    <text x="358" y="292" class="pin power center">+5 V</text>
+    <g class="symbol">
+      <path d="M317 350H399V395H317Z M310 365H317 M399 365H406 M350 350V338H366V350 M321 326H395"/>
+      <circle cx="358" cy="326" r="9" fill="#102326"/>
+      <path d="M328 376H348 M328 383H342"/>
+    </g>
+    <text x="358" y="443" class="name">SG90</text>
+    <text x="465" y="504" class="pin pwm end">PWM</text>
+    <text x="358" y="601" class="pin ground center">GND</text>
+  </g>
+  <g id="ESP32-S3">
+    <rect x="600" y="254" width="324" height="370" rx="14" class="module" style="stroke:#69d59d"/>
+    <text x="762" y="292" class="pin power center">5V</text>
+    <text x="762" y="354" class="name">ESP32-S3</text>
+    <text x="762" y="386" class="center mono" font-size="21" style="fill:#b6ccce">N16R8</text>
+    <text x="902" y="434" class="pin trigger end">GPIO21</text>
+    <text x="622" y="504" class="pin pwm">GPIO14</text>
+    <text x="902" y="504" class="pin echo end">GPIO47</text>
+    <text x="762" y="558" class="center mono" style="fill:#b6ccce" font-size="20">USB-UART · 5 V</text>
+    <text x="762" y="601" class="pin ground center">GND</text>
+  </g>
+  <g id="HC-SR04">
+    <rect x="1282" y="254" width="260" height="370" rx="14" class="module"/>
+    <text x="1412" y="292" class="pin power center">VCC</text>
+    <g class="symbol">
+      <rect x="1352" y="310" width="120" height="48" rx="6"/>
+      <circle cx="1380" cy="334" r="17"/><circle cx="1444" cy="334" r="17"/>
+      <circle cx="1380" cy="334" r="11"/><circle cx="1444" cy="334" r="11"/>
+    </g>
+    <text x="1412" y="399" class="name">HC-SR04</text>
+    <text x="1304" y="434" class="pin trigger">TRIG</text>
+    <text x="1304" y="504" class="pin echo">ECHO</text>
+    <text x="1412" y="601" class="pin ground center">GND</text>
+  </g>
+  <g class="power">
+    <circle cx="358" cy="254" r="6"/><circle cx="762" cy="254" r="6"/><circle cx="1412" cy="254" r="6"/>
+  </g>
+  <g class="ground">
+    <circle cx="358" cy="624" r="6"/><circle cx="762" cy="624" r="6"/><circle cx="1412" cy="624" r="6"/>
+  </g>
+
+  <!-- Signal directions -->
+  <g id="servo-pwm" class="pwm">
+    <path class="wire" stroke="#ffbe69" d="M600 496H488"/>
+    <path d="M505 496L522 486V506Z"/>
+    <text x="544" y="472" class="socket center pwm">50 Hz</text>
+  </g>
+  <g id="trigger" class="trigger">
+    <path class="wire" stroke="#72f6a8" d="M924 426H1282"/>
+    <path d="M1265 426L1248 416V436Z"/>
+    <path d="M1044 369H1075V329H1131V369H1162" class="wire" stroke="#72f6a8"/>
+    <text x="1103" y="404" class="pin center trigger">10 µs</text>
+  </g>
+
+  <!-- ECHO → R1 → R2 → A20 / GPIO47 → R3 → R4 → R5 → GND -->
+  <g id="echo-divider">
+    <path class="wire" stroke="#83d8ff" d="M1282 496H1234 M1166 496H1118 M1050 496H924 M1000 496V536 M1000 600V630 M1000 694V724"/>
+    <path class="echo" d="M941 496L958 486V506Z"/>
+    <circle cx="1000" cy="496" r="8" class="echo"/>
+    <g fill="#122f3b" stroke="#83d8ff" stroke-width="3">
+      <rect id="R1" x="1166" y="484" width="68" height="24"/>
+      <rect id="R2" x="1050" y="484" width="68" height="24"/>
+      <rect id="R3" x="988" y="536" width="24" height="64"/>
+      <rect id="R4" x="988" y="630" width="24" height="64"/>
+      <rect id="R5" x="988" y="724" width="24" height="64"/>
+    </g>
+    <text x="1000" y="475" class="socket center">A20</text>
+    <text x="1254" y="475" class="socket center">A10</text>
+    <text x="1200" y="474" class="ref center">R1</text>
+    <text x="1084" y="474" class="ref center">R2</text>
+    <text x="1200" y="539" class="pin echo center">1 kΩ</text>
+    <text x="1084" y="539" class="pin echo center">1 kΩ</text>
+    <text x="1040" y="576" class="ref">R3<tspan dx="18" class="echo">1 kΩ</tspan></text>
+    <text x="1040" y="670" class="ref">R4<tspan dx="18" class="echo">1 kΩ</tspan></text>
+    <text x="1040" y="764" class="ref">R5<tspan dx="18" class="echo">1 kΩ</tspan></text>
+  </g>
+  <g id="divider-equation">
+    <text x="56" y="923" font-size="25" font-weight="700">ECHO<tspan class="echo"> → GPIO47</tspan></text>
+    <text x="1544" y="923" class="mono end" font-size="25">5 V × 3 kΩ / (2 kΩ + 3 kΩ) = <tspan class="echo" font-weight="700">3.0 V</tspan></text>
+  </g>
+</svg>
