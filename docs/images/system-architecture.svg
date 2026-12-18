@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="956" viewBox="0 0 1600 956" role="img" aria-labelledby="title desc">
+  <title id="title">ESP32-S3 Ultrasonic Radar — System architecture / Sistem mimarisi</title>
+  <desc id="desc">The ESP32-S3 serves the radar web app from LittleFS over its Wi-Fi access point. The browser sends scan and settings commands, polls the HTTP API and renders the JSON samples on Canvas. The scanner drives the SG90 and times the HC-SR04 echo through a voltage divider. Local tests can use the browser simulation or the Node.js mock server.</desc>
+  <defs>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1.1" fill="#263e40"/>
+    </pattern>
+    <linearGradient id="sweep" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="#44ed91" stop-opacity=".03"/>
+      <stop offset="1" stop-color="#44ed91" stop-opacity=".5"/>
+    </linearGradient>
+    <marker id="request" markerWidth="5" markerHeight="5" refX="4.6" refY="2.5" orient="auto">
+      <path d="M0 0L5 2.5 0 5Z" fill="#72f6a8"/>
+    </marker>
+    <marker id="response" markerWidth="5" markerHeight="5" refX="4.6" refY="2.5" orient="auto">
+      <path d="M0 0L5 2.5 0 5Z" fill="#83d8ff"/>
+    </marker>
+    <marker id="pwm" markerWidth="5" markerHeight="5" refX="4.6" refY="2.5" orient="auto">
+      <path d="M0 0L5 2.5 0 5Z" fill="#ffbe69"/>
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; text-anchor: middle; fill: #edf7f5 }
+      .left { text-anchor: start }
+      .right { text-anchor: end }
+      .mono, .route { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace }
+      .group { font-size: 26px; font-weight: 700 }
+      .name { font-size: 30px; font-weight: 700 }
+      .mono { font-size: 23px }
+      .route { font-size: 22px; font-weight: 700 }
+      .note { font-size: 21px; fill: #b6ccce }
+      .green { fill: #72f6a8 }
+      .blue { fill: #83d8ff }
+      .gold { fill: #ffbe69 }
+      .box { fill: #102326; stroke: #547578; stroke-width: 2.5 }
+      .divider { fill: none; stroke: #375154; stroke-width: 2 }
+      .line { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 3 }
+      .out, .in, .motor { fill: none; stroke-width: 3.5; stroke-linejoin: round }
+      .out { stroke: #72f6a8; marker-end: url(#request) }
+      .in { stroke: #83d8ff; marker-end: url(#response) }
+      .motor { stroke: #ffbe69; marker-end: url(#pwm) }
+    </style>
+  </defs>
+  <rect width="1600" height="956" fill="#081315"/>
+  <rect y="108" width="1600" height="696" fill="url(#dots)"/>
+  <path class="divider" d="M56 107H1544M56 804H1544"/>
+  <g class="line" stroke="#72f6a8">
+    <circle cx="85" cy="55" r="28"/>
+    <circle cx="85" cy="55" r="16"/>
+    <path d="M85 55L110 30"/>
+  </g>
+  <circle cx="85" cy="55" r="4" fill="#72f6a8"/>
+  <text x="137" y="68" class="left" font-size="39" font-weight="700">ESP32-S3 Ultrasonic Radar</text>
+  <text x="1544" y="64" class="right" style="fill:#b6ccce" font-size="26">System architecture  /  Sistem mimarisi</text>
+
+  <!-- Device mode. Arrows follow the direction of each message or signal. -->
+  <g id="browser">
+    <text x="203" y="168" class="group">Browser / Tarayıcı</text>
+    <rect class="box" x="56" y="204" width="294" height="554" rx="15"/>
+    <g id="radar-preview">
+      <rect x="80" y="230" width="246" height="177" rx="10" fill="#081715" stroke="#456360" stroke-width="2"/>
+      <path class="divider" d="M80 261H326"/>
+      <circle cx="98" cy="246" r="4" fill="#72f6a8"/>
+      <circle cx="112" cy="246" r="4" fill="#547578"/>
+      <circle cx="126" cy="246" r="4" fill="#547578"/>
+      <path d="M101 386A102 102 0 0 1 305 386H101M135 386A68 68 0 0 1 271 386M169 386A34 34 0 0 1 237 386M203 284V386L115 335M203 386L291 335M152 298L203 386 254 298" stroke="#39614e" fill="none" stroke-width="1.8"/>
+      <path d="M149 386A54 54 0 0 1 257 386" stroke="#83d8ff" stroke-width="2.5" stroke-dasharray="5 5" fill="none"/>
+      <path d="M203 386L119 328A102 102 0 0 1 168 290Z" fill="url(#sweep)"/>
+      <path d="M177 354L139 307M180 352L146 302M183 350L153 297M186 349L160 294" stroke="#ff8076" stroke-width="3"/>
+      <path d="M203 386L168 290" class="line" stroke="#72f6a8"/>
+    </g>
+    <text x="203" y="457" class="name">HTML Canvas</text>
+    <text x="203" y="499" class="mono green">app.js</text>
+    <text x="203" y="538" class="note">Trail / Radar izi · 2 s</text>
+    <path class="divider" d="M80 571H326"/>
+    <text x="203" y="627" class="mono blue">transport.js</text>
+    <text x="203" y="671" class="mono">fetch()</text>
+    <text x="203" y="717" class="note">pollState() · +200 ms</text>
+  </g>
+
+  <g id="http">
+    <path class="line" stroke="#83d8ff" d="M406 151Q423 135 440 151M413 158Q423 148 433 158"/>
+    <circle cx="423" cy="165" r="3.5" fill="#83d8ff"/>
+    <text x="456" y="168" class="group left blue">Wi-Fi SoftAP</text>
+    <path class="out" d="M351 250H650"/>
+    <text x="502" y="233" class="route green">GET /</text>
+    <path class="in" d="M653 311H354"/>
+    <text x="502" y="295" class="route blue">HTML · CSS · JS</text>
+    <path class="out" d="M351 380H650"/>
+    <text x="502" y="364" class="route green">POST /api/scan</text>
+    <path class="out" d="M351 440H650"/>
+    <text x="502" y="424" class="route green">POST /api/settings</text>
+    <path class="out" d="M351 500H650"/>
+    <text x="502" y="484" class="route green">GET /api/state</text>
+    <path class="in" d="M653 555H354"/>
+    <text x="502" y="540" class="route blue">JSON</text>
+    <text x="502" y="636" class="mono">192.168.4.1</text>
+    <text x="502" y="671" class="note">HTTP · Port 80</text>
+  </g>
+
+  <g id="esp32">
+    <text x="879" y="168" class="group green">ESP32-S3 · N16R8</text>
+    <rect x="654" y="204" width="450" height="370" rx="15" class="box" style="stroke:#69d59d"/>
+    <text x="879" y="257" class="name">LittleFS</text>
+    <text x="879" y="297" class="mono">web/index.html</text>
+    <path class="divider" d="M682 329H1076"/>
+    <text x="879" y="378" class="name">HTTP WebServer</text>
+    <text x="879" y="417" class="mono green">main.cpp</text>
+    <text x="879" y="464" class="mono">handleScan()</text>
+    <text x="879" y="499" class="mono">handleSettings()</text>
+    <text x="879" y="534" class="mono">handleState()</text>
+    <path class="out" d="M767 575V610"/>
+    <path class="in" d="M988 613V578"/>
+    <rect x="654" y="614" width="450" height="144" rx="15" class="box" style="stroke:#69d59d"/>
+    <text x="879" y="656" class="mono green" font-weight="700">scanner.cpp</text>
+    <text x="879" y="697" class="mono">updateScan() · ScanState</text>
+    <text x="879" y="733" class="note">angle · samples[] · distanceCm · seq</text>
+  </g>
+
+  <g id="hardware">
+    <text x="1413" y="168" class="group">Hardware / Donanım</text>
+    <rect class="box" x="1290" y="204" width="254" height="232" rx="15"/>
+    <g class="line" stroke="#bbdbd9">
+      <path d="M1375 277H1459V328H1375Z M1366 293H1375 M1459 293H1468 M1409 277V263H1425V277 M1379 251H1455"/>
+      <circle cx="1417" cy="251" r="9" fill="#102326"/>
+      <path d="M1387 306H1411 M1387 314H1402"/>
+    </g>
+    <text x="1417" y="379" class="name">SG90</text>
+    <text x="1417" y="412" class="note">Servo</text>
+    <path class="motor" d="M1105 633H1131V321H1286"/>
+    <text x="1208" y="302" class="route gold">GPIO14</text>
+    <text x="1208" y="358" class="note gold">PWM · 50 Hz</text>
+    <rect class="box" x="1290" y="494" width="254" height="264" rx="15"/>
+    <g class="line" stroke="#bbdbd9">
+      <rect x="1347" y="528" width="140" height="60" rx="7"/>
+      <circle cx="1380" cy="558" r="22"/><circle cx="1454" cy="558" r="22"/>
+      <circle cx="1380" cy="558" r="14"/><circle cx="1454" cy="558" r="14"/>
+    </g>
+    <text x="1417" y="636" class="name">HC-SR04</text>
+    <text x="1417" y="677" class="note">Ultrasonic sensor</text>
+    <text x="1417" y="708" class="note">Ultrasonik sensör</text>
+    <path class="out" d="M1105 675H1286"/>
+    <text x="1197" y="660" class="route green">GPIO21</text>
+    <text x="1207" y="623" class="note green">TRIG</text>
+    <path class="in" d="M1289 731H1108"/>
+    <text x="1197" y="716" class="route blue">GPIO47</text>
+    <text x="1197" y="775" class="note blue">ECHO · 5 V → 3 V</text>
+  </g>
+
+  <!-- Neither local test path requires the physical board. -->
+  <g id="local-tests">
+    <text x="56" y="865" class="left group">Local tests</text>
+    <text x="56" y="905" class="left note">Yerel testler</text>
+    <path class="divider" d="M289 839V923 M887 839V923"/>
+    <text x="333" y="865" class="left note">Browser simulation / Tarayıcı simülasyonu</text>
+    <text x="333" y="906" class="left mono green">?mode=sim → simulation.js</text>
+    <text x="932" y="865" class="left note">Mock server / Test sunucusu</text>
+    <text x="932" y="906" class="left mono blue">127.0.0.1:3000 ↔ mock-device.cjs</text>
+  </g>
+</svg>
