@@ -215,6 +215,20 @@ function drawRangeRing(distanceCm){
 }
 
 
+
+function drawAngleGuides() {
+    ctx.save();
+
+    drawRay(0, 0, 150, "#466554", 0.8);
+    drawRay(180, 0, 150, "#466554", 0.8);
+
+    for (let angle = 30; angle < 180; angle += 30) {
+        drawRay(angle, 0, 150, "#31503e", 0.7);
+    }
+
+    ctx.restore();
+}
+
 function drawAngleTicks() {
     ctx.save();
 
@@ -344,6 +358,7 @@ function drawRadar(state) {
     ctx.strokeStyle = "#456b50";
     ctx.lineWidth = 1;
 
+    drawAngleGuides();
     drawRangeRing(50);
     drawRangeRing(100);
     drawRangeRing(150);
