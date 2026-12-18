@@ -8,6 +8,8 @@ const contactValue = document.getElementById("contact-value");
 const sweepValue = document.getElementById("sweep-value");
 const removeButton = document.getElementById("remove-obstacle-button");
 const alertInput = document.getElementById("alert-input");
+const alertValue = document.getElementById("alert-value");
+const alertPreview = document.getElementById("alert-preview");
 const applyAlertButton =document.getElementById("apply-alert-button");
 const settingsMessage = document.getElementById("settings-message");
 const minAngleInput = document.getElementById("min-angle-input");
@@ -23,6 +25,8 @@ radarCanvas.height = 320 * scale;
 ctx.scale(scale, scale);
 const mode = document.getElementById("mode-label");
 let settingsInitialized = false;
+let lastRadarState = null;
+let previewAlertCm = null;
 const hits = new Map();
 const hitLifetimeMs = 2000;
 const alertPanel = document.getElementById("alert-panel");
@@ -91,6 +95,26 @@ removeButton.addEventListener("click",function(){
 });
 
 
+function updateAlertControl(appliedCm) {
+    // Uygulanan değer seçtiğimiz eşikle eşleşince önizleme biter.
+    if (previewAlertCm === appliedCm) previewAlertCm = null;
+    const cm = previewAlertCm ?? appliedCm;
+    if (alertInput.valueAsNumber !== cm) alertInput.value = cm;
+    const text = cm + " cm";
+    if (alertValue.value !== text) alertValue.value = text;
+    alertInput.setAttribute("aria-valuetext", text);
+    alertPreview.hidden = previewAlertCm === null;
+}
+
+alertInput.addEventListener("input", function () {
+    if (!lastRadarState) return;
+    previewAlertCm = alertInput.valueAsNumber;
+    settingsMessage.textContent = "";
+    updateAlertControl(lastRadarState.settings.alertCm);
+    // Yeni ölçüm almadan mevcut görüntüyü seçilen eşikle tekrar çiz.
+    paintRadar(lastRadarState);
+});
+
 applyAlertButton.addEventListener("click", async function () {
     commandStatus.textContent = "";
     settingsMessage.textContent = "";
@@ -99,7 +123,7 @@ applyAlertButton.addEventListener("click", async function () {
     const result = await  transport.applySettings({
         minAngle: Number(minAngleInput.value),
         maxAngle: Number(maxAngleInput.value),
-        alertCm: Number(alertInput.value)
+        alertCm: alertInput.valueAsNumber
     });
 
     if (result.error) {
@@ -135,6 +159,8 @@ function showConnectionStatus (isConnected)
         connectionStatus.textContent = "Veri Alınamıyor - Son Görüntü Güncel Değil";
         connectionStatus.className ="text-danger";
         cancelAnimationFrame(frameId);
+        lastRadarState = null;
+        alertInput.disabled = true;
         hits.clear();
         lastSeenSeq = null;
         showReadings(null, 0);
@@ -392,8 +418,7 @@ function animateRadar(state) {
             angleValue.textContent = displayAngle;
         }
 
-        drawRadar(state);
-        drawAlertRing(state.settings.alertCm);
+        paintRadar(state);
 
         if (state.running && elapsed < hitLifetimeMs + 100) {
             frameId = requestAnimationFrame(frame);
@@ -422,7 +447,13 @@ function drawTrail(angle, settings) {
     ctx.restore();
 }
 
-function drawRadar(state) {
+function paintRadar(state) {
+    const alertCm = alertInput.valueAsNumber;
+    drawRadar(state, alertCm);
+    drawAlertRing(alertCm);
+}
+
+function drawRadar(state, alertCm) {
     ctx.clearRect(0, 0, radarCanvas.width, radarCanvas.height);
 
     ctx.strokeStyle = "#456b50";
@@ -436,7 +467,7 @@ function drawRadar(state) {
     drawAngleLabels();
 
     if (!state.running) {
-        showReadings(null, state.settings.alertCm);
+        showReadings(null, alertCm);
         showPanel("idle", "Tarama durdu", "Ölçüm bekleniyor", 0);
         return;
     }
@@ -468,7 +499,7 @@ function drawRadar(state) {
 
         ctx.globalAlpha = opacity;
 
-        const isNear = hit.cm <= state.settings.alertCm;
+        const isNear = hit.cm <= alertCm;
         if (!latest || hit.seq > latest.seq) latest = hit;
         if (isNear && (!latestNear || hit.seq > latestNear.seq)) latestNear = hit;
 
@@ -481,7 +512,7 @@ function drawRadar(state) {
         ctx.globalAlpha = 1;
     });
 
-    showReadings(latest, state.settings.alertCm);
+    showReadings(latest, alertCm);
     updateAlertPanel(latest, latestNear, now);
 
     ctx.save();
@@ -499,11 +530,12 @@ function renderState(state) {
         if (!settingsInitialized) {
             minAngleInput.value = state.settings.minAngle;
             maxAngleInput.value = state.settings.maxAngle;
-            alertInput.value = state.settings.alertCm;
-        
             settingsInitialized = true;
         }
 
+        lastRadarState = state;
+        alertInput.disabled = false;
+        updateAlertControl(state.settings.alertCm);
 
         if (state.running == true)
         {
