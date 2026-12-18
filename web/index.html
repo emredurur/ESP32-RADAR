@@ -2,145 +2,243 @@
 <html lang="tr" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tarama Sistemi</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ultrasonik Radar</title>
     <link rel="stylesheet" href="vendor/bootstrap.min.css">
-
     <style>
-    main {
-        width: min(94%, 1580px);
-        margin: auto;
-    }
-
-    .layout {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 360px);
-        gap: 20px;
-    }
-
-    #radar-canvas {
-        max-width: 120vh;
-        margin-inline: auto;
-    }
-
-    @media (max-width: 900px) {
-        .layout {
-            grid-template-columns: 1fr;
-        }
-    }
-</style>
-</head>
-<body class="bg-black">
-
-            <main class="py-3">
-
-                <header class="d-flex flex-wrap gap-2 justify-content-between align-items-center font-monospace">
-
-                    <h1 class="h5 mb-0 text-success-emphasis">
-                        ULTRASONİK RADAR
-                    </h1>
-
-                    <span id="scan-status">Durum: Durduruldu</span>
-
-                </header>
-
-                <div class="d-flex flex-wrap justify-content-between gap-2 small text-body-secondary mt-2 mb-3">
-
-                    <span id="mode-label">Mod: Belirleniyor</span>
-
-                    <span id="connection-status" role="status">
-                        Veri bekleniyor
-                    </span>
-
-                </div>
-
-                <div class="layout">
-                    <section class="scope" aria-label="Radar">
-
-                <canvas id="radar-canvas" width="600" height="320"
-                        class="d-block w-100"></canvas>
-
-                <div class="row g-2 text-center bg-black rounded py-3 mt-2 font-monospace">
-
-                        <div class="col-6 col-sm-3">
-                            <small class="text-body-secondary">AÇI</small>
-                            <div class="fs-4 text-success-emphasis">
-                                <span id="angle-value">30</span>°
-                            </div>
-                        </div>
-
-                        <div class="col-6 col-sm-3">
-                            <small class="text-body-secondary">MESAFE</small>
-                            <div class="fs-4 text-success-emphasis"
-                                 id="distance-value">—</div>
-                        </div>
-
-                        <div class="col-6 col-sm-3">
-                            <small class="text-body-secondary">ENGEL</small>
-                            <div class="fs-4 text-success-emphasis"
-                                 id="contact-value">Yok</div>
-                        </div>
-
-                        <div class="col-6 col-sm-3">
-                            <small class="text-body-secondary">TARAMA</small>
-                            <div class="fs-4 text-success-emphasis"
-                                 id="sweep-value">000</div>
-                        </div>
-                    
-
-                </div>
-            </section>
-
-            <aside aria-label="Kontroller">
-            
-                <div class="d-flex gap-2 border-top pt-3">
-
-                    <button id="start-button" type="button" class="btn btn-success flex-fill"> Başlat </button>
-                
-                    <button id="stop-button" type="button" class="btn btn-outline-danger flex-fill"> Durdur </button>
-                
-                </div>
-                
-                <p id="command-status" role="status"
-                class="text-danger mb-0"></p>
-
-                <section class="settings border rounded p-3 mt-3">
-
-                <h2 class="h5 text-success-emphasis">Tarama ayarları</h2>
-           
-                <label for="min-angle-input" class="form-label mt-4">ALT AÇI°</label>
-                <input id="min-angle-input" type="number" class="form-control"
-                        min="20" max="160" step="1" value="30">
-
-                <label for="max-angle-input" class="form-label mt-3">ÜST AÇI°</label>
-                <input id="max-angle-input" type="number" class="form-control"
-                       min="20" max="160" step="1" value="150">
         
+        :root {
+            --green: #72f6a8;
+            --line: #253837;
+            --muted: #a1b7b4;
+            --mono: ui-monospace, Menlo, Consolas, monospace;
+        }
+        body { background: #080e10; color: #edf6f3; }
+        main { width: min(94%, 1580px); margin: auto; }
+        header, .brand, .status, .panel-title, .plot-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        header, .panel-title, .plot-title { justify-content: space-between; }
+        header { min-height: 76px; flex-wrap: wrap; padding: 14px 0; }
+        h1 { font-size: 21px; letter-spacing: -.5px; margin: 0; }
+        svg { flex-shrink: 0; }
+        .brand svg, #connection-status.text-success { color: var(--green) !important; }
+        #connection-status.text-danger, #command-status { color: #ff9386 !important; }
+        .status { color: var(--muted); font-size: 14px; }
+        #mode-label { border-right: 1px solid #405451; padding-right: 12px; }
+        /* Geniş ekranda sağdaki panel sınırlı kalır. Radar kalan alanı alır. */
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 360px);
+            gap: 20px;
+            padding-bottom: 18px;
+        }
+        /* 2. Sol ve sağ panel aynı çerçeveyi kullanır. */
+        .scope, aside {
+            background: #0e181a;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+        .scope { display: flex; flex-direction: column; }
+        .plot-title, .readings small {
+            font: 12px var(--mono);
+            letter-spacing: 1.2px;
+            color: var(--muted);
+        }
+        .plot-title { padding: 19px 24px 0; }
+        .plot {
+            background: radial-gradient(ellipse at 50% 90%, #093322, #081715 63%, #091312);
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+        }
+        .screen { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; place-items: center; padding: 6px 12px 15px; }
+        /* Radarın 600:320 oranını korurken kısa ekranlarda yüksekliğini de sınırla. */
+        canvas { width: 100%; max-width: max(540px, calc((100svh - 268px) * 1.875)); }
+        /* 3. Mesafe değeri birimiyle birlikte daha fazla alan kullanır. */
+        .readings {
+            display: grid;
+            grid-template-columns: 1fr 1.35fr 1fr 1fr;
+            padding: 20px 0;
+            border-top: 1px solid var(--line);
+        }
+        .readings > div { padding-left: clamp(16px, 2.4vw, 42px); }
+        .readings > div + div { border-left: 1px solid var(--line); }
+        .readings small { display: block; margin-bottom: 8px; }
+        .readings strong { font: 600 clamp(21px, 2vw, 32px) var(--mono); white-space: nowrap; }
+        .readings > div:first-child strong { color: var(--green); }
+        /* 4. Kontrol paneli ve düğmeler */
+        aside { padding: 22px; align-self: start; }
+        h2 { font-size: 17px; font-weight: 600; margin: 0; }
+        #scan-status { font: 13px var(--mono); color: #d2e6df; }
+        .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+        button {
+            min-height: 46px;
+            border-radius: 9px;
+            border: 1px solid #395451;
+            font-weight: 600;
+            font-size: 15px;
+            background: #172827;
+            color: #e3f4ef;
+        }
+        button:hover { filter: brightness(1.16); }
+        button:disabled { opacity: .55; }
+        button:focus-visible, input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+        #start-button { background: var(--green); color: #042316; border: 0; }
+        #stop-button { background: #281d20; color: #ff9d95; border-color: #663e41; }
+        .pair button { display: flex; justify-content: center; align-items: center; gap: 8px; }
+        .settings { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 24px; }
+        .settings h2 { display: flex; align-items: center; gap: 9px; }
+        .settings svg { color: var(--green); }
+        label { font-size: 14px; color: #c1d0cf; display: block; min-width: 0; }
+        #apply-alert-button { margin-top: 16px; }
+        input {
+            width: 100%;
+            margin-top: 7px;
+            padding: 10px 12px;
+            font: 17px var(--mono);
+            background: #081113;
+            color: white;
+            border: 1px solid #344747;
+            border-radius: 8px;
+            min-height: 44px;
+        }
+        #apply-alert-button, #remove-obstacle-button { width: 100%; }
+        #apply-alert-button { background: #123326; color: var(--green); border-color: #2b694b; }
+        #remove-obstacle-button {
+            background: transparent;
+            color: #f8bd86;
+            margin-top: 20px;
+            border: 1px dashed #66513f;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        p { margin: 10px 0 0; font-size: 14px; }
+        p:empty { display: none; }
+        /* 5. Kısa ekranlar ve telefonlar için yerleşim */
+        @media (min-width: 901px) and (max-height: 700px) {
+            header { min-height: 60px; padding: 8px 0; }
+            .readings { padding: 12px 0; }
+            .settings { padding-top: 14px; margin-top: 14px; }
+            aside { padding: 16px; }
+            .pair, #apply-alert-button, #remove-obstacle-button { margin-top: 10px; }
+            canvas { max-width: max(460px, calc((100svh - 220px) * 1.875)); }
+        }
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; gap: 12px; }
+            canvas { max-width: none; }
+            .screen { padding: 4px 6px 8px; }
+            .readings { padding: 12px 0; }
+            .readings > div { padding-left: 3vw; }
+            .readings small { font-size: 11px; letter-spacing: .4px; margin-bottom: 5px; }
+            .readings strong { font-size: clamp(14px, 3.8vw, 21px); }
+            .plot-title { padding: 12px 14px 0; font-size: 10px; }
+            aside { padding: 16px; }
+            .settings { padding-top: 14px; margin-top: 14px; }
+            .pair, #apply-alert-button, #remove-obstacle-button { margin-top: 10px; }
+            header { gap: 6px; padding: 10px 0; }
+            .status { font-size: 13px; flex-wrap: wrap; gap: 6px; }
+            h1 { font-size: 18px; }
+            .fields { display: grid; grid-template-columns: 1fr 1fr 1.12fr; gap: 8px; margin-top: 12px; }
+            .fields label { font-size: 13px; }
+            .fields input { padding-inline: 7px; }
+            .fields .optional { display: none; }
+        }
+        @media (min-width: 901px) {
+            .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; margin-top: 16px; }
+            .fields label:last-child { grid-column: 1 / -1; }
+        }
+        @media (max-width: 400px) and (max-height: 760px) {
+            aside { padding: 12px; }
+            .layout { gap: 8px; padding-bottom: 8px; }
+            header { min-height: 0; padding: 6px 0; }
+            .settings { padding-top: 10px; margin-top: 10px; }
+            .pair, .fields, #apply-alert-button, #remove-obstacle-button { margin-top: 7px; }
+            .fields input { margin-top: 4px; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <!-- Üst şerit -->
+        <header>
+            <div class="brand">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <circle cx="16" cy="16" r="14"/><circle cx="16" cy="16" r="8"/>
+                    <path d="M16 16 26 6M16 0v5M16 27v5M0 16h5M27 16h5"/>
+                    <circle cx="16" cy="16" r="2" fill="currentColor"/>
+                </svg>
+                <h1>Ultrasonik Radar</h1>
+            </div>
+            <div class="status">
+                <span id="mode-label">Mod belirleniyor</span>
+                <span id="connection-status" role="status">Veri bekleniyor</span>
+            </div>
+        </header>
 
-
-
-                <label for="alert-input" class="form-label mt-3">
-                    Uyarı mesafesi (cm)
-                </label>
-                <input id="alert-input" type="number" class="form-control"
-                       min="5" max="150" step="1" value="50">
-                
-
-                <button class="btn btn-primary mt-2" id="apply-alert-button" type="button">Uygula</button>
-                <p id="settings-message" role="status"></p>
-
-                <button class="btn btn-outline-warning"
-                        id="remove-obstacle-button"
-                        type="button">
-                    60° engelini kaldır
-                </button>
-            
+        <div class="layout">
+            <!-- İlk sütun -->
+            <section class="scope" aria-label="Radar">
+                <div class="plot">
+                    <div class="plot-title"><span>TARAMA ALANI</span><span>150 CM</span></div>
+                    <div class="screen">
+                        <canvas id="radar-canvas" width="600" height="320" aria-label="Ultrasonik tarama alanı"></canvas>
+                    </div>
+                </div>
+                <div class="readings">
+                    <div><small>AÇI</small><strong><span id="angle-value">30</span>°</strong></div>
+                    <div><small>MESAFE</small><strong id="distance-value">—</strong></div>
+                    <div><small>ENGEL</small><strong id="contact-value">Yok</strong></div>
+                    <div><small>TARAMA</small><strong id="sweep-value">000</strong></div>
+                </div>
             </section>
-                </aside>
-        </div>
-            
-            </main>
 
+            <!-- İkinci sütun -->
+            <aside aria-label="Kontroller">
+                <div class="panel-title">
+                    <h2>Kontrol</h2>
+                    <span id="scan-status">Durum bekleniyor</span>
+                </div>
+                <div class="pair">
+                    <button id="start-button" type="button">
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M2 1v12L13 7Z"/></svg>
+                        Başlat
+                    </button>
+                    <button id="stop-button" type="button">
+                        <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect width="12" height="12" rx="2"/></svg>
+                        Durdur
+                    </button>
+                </div>
+                <p id="command-status" role="status"></p>
+
+                <section class="settings">
+                    <h2>
+                        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                            <path d="M1 5h3m4 0h9M1 13h9m4 0h3"/><circle cx="6" cy="5" r="2"/><circle cx="12" cy="13" r="2"/>
+                        </svg>
+                        Tarama ayarları
+                    </h2>
+                    <div class="fields">
+                        <label>Alt açı (°)
+                            <input id="min-angle-input" type="number" min="20" max="160" step="1" value="30">
+                        </label>
+                        <label>Üst açı (°)
+                            <input id="max-angle-input" type="number" min="20" max="160" step="1" value="150">
+                        </label>
+                        <label>Uyarı<span class="optional"> mesafesi</span> (cm)
+                            <input id="alert-input" type="number" min="5" max="150" step="1" value="50">
+                        </label>
+                    </div>
+                    <button id="apply-alert-button" type="button">Uygula</button>
+                    <p id="settings-message" role="status"></p>
+                    <button id="remove-obstacle-button" type="button">60° engelini kaldır</button>
+                </section>
+            </aside>
+        </div>
+    </main>
     <script src="simulation.js" defer></script>
     <script src="transport.js" defer></script>
     <script src="app.js" defer></script>

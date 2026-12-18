@@ -15,6 +15,13 @@ const maxAngleInput = document.getElementById("max-angle-input");
 const connectionStatus = document.getElementById("connection-status");
 const commandStatus = document.getElementById("command-status");
 const ctx = radarCanvas.getContext("2d");
+const scale = 3;
+
+radarCanvas.width = 600 * scale;
+radarCanvas.height = 320 * scale;
+
+ctx.scale(scale, scale);
+
 const mode = document.getElementById("mode-label");
 let settingsInitialized = false;
 const hits = new Map();
