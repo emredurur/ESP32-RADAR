@@ -220,7 +220,21 @@ function drawRangeRing(distanceCm){
     ctx.fillText(distanceCm + " cm", 300 + radius, 315);
 }
 
+function drawAlertRing(alertCm) {
+    const radius = alertCm / 150 * 260;
 
+    ctx.save();
+
+    ctx.strokeStyle = "#93daff";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+
+    ctx.beginPath();
+    ctx.arc(300, 300, radius, Math.PI, 2 * Math.PI);
+    ctx.stroke();
+
+    ctx.restore();
+}
 
 function drawAngleGuides() {
     ctx.save();
@@ -330,6 +344,7 @@ function animateRadar(state) {
         }
 
         drawRadar(state);
+        drawAlertRing(state.settings.alertCm);
 
         if (state.running && elapsed < 2100) {
             frameId = requestAnimationFrame(frame);
