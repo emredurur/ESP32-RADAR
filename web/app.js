@@ -210,10 +210,24 @@ function drawRangeRing(distanceCm){
     ctx.stroke();
     ctx.fillStyle = "#b5c99a";
     ctx.font = "12px sans-serif";
-    ctx.fillText(distanceCm + " cm", 306, 300 - radius - 6);
+    ctx.textAlign = "center";
+    ctx.fillText(distanceCm + " cm", 300 + radius, 315);
 }
 
 
+function drawAngleTicks() {
+    ctx.save();
+
+    for (let angle = 0; angle <= 180; angle += 2) {
+        if (angle % 10 === 0) {
+            drawRay(angle, 151, 154, "#a5beaa", 1.5);
+        } else {
+            drawRay(angle, 151, 152.5, "#587664", 1);
+        }
+    }
+
+    ctx.restore();
+}
 
 function drawAngleLabels() {
     ctx.save();
@@ -333,6 +347,7 @@ function drawRadar(state) {
     drawRangeRing(50);
     drawRangeRing(100);
     drawRangeRing(150);
+    drawAngleTicks();
     drawAngleLabels();
 
     if (!state.running) {
