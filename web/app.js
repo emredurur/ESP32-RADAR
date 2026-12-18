@@ -24,6 +24,12 @@ ctx.scale(scale, scale);
 const mode = document.getElementById("mode-label");
 let settingsInitialized = false;
 const hits = new Map();
+const hitLifetimeMs = 2000;
+const alertPanel = document.getElementById("alert-panel");
+const alertTitle = document.getElementById("alert-title");
+const alertDetail = document.getElementById("alert-detail");
+const alertBar = document.getElementById("alert-bar");
+let lastSeenSeq = null;
 let shownAngle = null; // tarayıcının animasyon sırasında gösterdiği açıdır.
 let frameId;
 let sweepDirection = 1;
@@ -128,36 +134,79 @@ function showConnectionStatus (isConnected)
     {
         connectionStatus.textContent = "Veri Alınamıyor - Son Görüntü Güncel Değil";
         connectionStatus.className ="text-danger";
+        cancelAnimationFrame(frameId);
+        hits.clear();
+        lastSeenSeq = null;
+        showReadings(null, 0);
+        showPanel("idle", "Veri alınamıyor", "Ölçüm bekleniyor", 0);
 
     }
 }
 
 
 
-function getVisibleSample(state) {
+// Aynı ölçüm tekrar geldiğinde iki saniyelik süreyi yeniden başlatma.
+function recordHits(state) {
     if (!state.running) {
-        return null;
+        hits.clear();
+        lastSeenSeq = 0;
+        return;
     }
 
-    let latestSample = null;
-
-    state.samples.forEach(function (sample) {
-        if (latestSample === null || sample.seq > latestSample.seq) {
-            latestSample = sample;
-        }
-    });
-
-    if (latestSample === null || latestSample.distanceCm === null) {
-        return null;
+    const newestSeq = Math.max(0, ...state.samples.map(sample => sample.seq));
+    if (lastSeenSeq === null || newestSeq < lastSeenSeq) {
+        // Devam eden taramaya katılınca eski açıları yeni ölçüm sayma.
+        hits.clear();
+        lastSeenSeq = newestSeq - 1;
     }
 
-    const angleDifference =Math.abs(latestSample.angle - state.angle);
-
-    if (angleDifference > 5) {
-        return null;
+    const now = performance.now();
+    for (const sample of state.samples) {
+        if (sample.seq <= lastSeenSeq || sample.distanceCm === null) continue;
+        hits.set(sample.angle, {
+            angle: sample.angle,
+            seq: sample.seq,
+            cm: sample.distanceCm,
+            time: now
+        });
     }
+    lastSeenSeq = newestSeq;
+}
 
-    return latestSample;
+function showReadings(hit, alertCm) {
+    const level = !hit ? "" : hit.cm <= alertCm ? "near" : "far";
+    const distance = hit ? hit.cm.toFixed(1) + " cm" : "—";
+    const side = getContact(hit);
+
+    if (distanceValue.textContent !== distance) distanceValue.textContent = distance;
+    if (contactValue.textContent !== side) contactValue.textContent = side;
+    if (distanceValue.dataset.level !== level) {
+        distanceValue.dataset.level = level;
+        contactValue.dataset.level = level;
+    }
+}
+
+function showPanel(level, title, detail, remaining) {
+    if (alertPanel.dataset.level !== level) alertPanel.dataset.level = level;
+    if (alertTitle.textContent !== title) alertTitle.textContent = title;
+    if (alertDetail.textContent !== detail) alertDetail.textContent = detail;
+    alertBar.style.transform = "scaleX(" + remaining + ")";
+}
+
+function updateAlertPanel(latest, latestNear, now) {
+    // Yakın engelin uyarısı sürüyorsa uzak ölçüm onu bastırmasın.
+    const hit = latestNear ?? latest;
+    if (!hit) {
+        showPanel("clear", "Engel yok", "Son 2 sn içinde algılama yok", 0);
+        return;
+    }
+    const remaining = 1 - (now - hit.time) / hitLifetimeMs;
+    const detail = getContact(hit) + " · " + hit.cm.toFixed(1) + " cm · Son 2 sn";
+    if (latestNear) {
+        showPanel("near", "Yakın engel", detail, remaining);
+    } else {
+        showPanel("far", "Uzak engel", detail, remaining);
+    }
 }
 
 function getContact(sample) {
@@ -346,7 +395,7 @@ function animateRadar(state) {
         drawRadar(state);
         drawAlertRing(state.settings.alertCm);
 
-        if (state.running && elapsed < 2100) {
+        if (state.running && elapsed < hitLifetimeMs + 100) {
             frameId = requestAnimationFrame(frame);
         }
     }
@@ -387,11 +436,14 @@ function drawRadar(state) {
     drawAngleLabels();
 
     if (!state.running) {
-        hits.clear();
+        showReadings(null, state.settings.alertCm);
+        showPanel("idle", "Tarama durdu", "Ölçüm bekleniyor", 0);
         return;
     }
 
     const now = performance.now();
+    let latest = null;
+    let latestNear = null;
 
     drawTrail(shownAngle, state.settings);
 
@@ -399,17 +451,7 @@ function drawRadar(state) {
 
         const angle = sample.angle;
 
-        let hit = hits.get(angle);
-
-        if (sample.distanceCm !== null && sample.seq !== hit?.seq) {
-            hit = {
-                seq: sample.seq,
-                cm: sample.distanceCm,
-                time: now
-            };
-
-            hits.set(angle, hit);
-        }
+        const hit = hits.get(angle);
 
         drawRay(angle, 0, 150, "#20994c", 1);
 
@@ -417,15 +459,18 @@ function drawRadar(state) {
             return;
         }
 
-        const opacity = 1 - (now - hit.time) / 2000;
+        const opacity = 1 - (now - hit.time) / hitLifetimeMs;
 
         if (opacity <= 0) {
+            hits.delete(angle);
             return;
         }
 
         ctx.globalAlpha = opacity;
 
         const isNear = hit.cm <= state.settings.alertCm;
+        if (!latest || hit.seq > latest.seq) latest = hit;
+        if (isNear && (!latestNear || hit.seq > latestNear.seq)) latestNear = hit;
 
         const color = isNear ? "#ff473d" : "#ff952f";
 
@@ -434,17 +479,19 @@ function drawRadar(state) {
         drawRay(angle, hit.cm, 150, color, width);
 
         ctx.globalAlpha = 1;
-        });
+    });
 
-        ctx.save();
+    showReadings(latest, state.settings.alertCm);
+    updateAlertPanel(latest, latestNear, now);
 
-        ctx.shadowColor = "#44ff88";
-        ctx.shadowBlur = 8;
+    ctx.save();
+    ctx.shadowColor = "#44ff88";
+    ctx.shadowBlur = 8;
 
-        drawRay(shownAngle, 0, 150, "#aaffbb", 2);
+    drawRay(shownAngle, 0, 150, "#aaffbb", 2);
 
-        ctx.restore();
-    }
+    ctx.restore();
+}
 pollState();
 
 function renderState(state) {
@@ -469,18 +516,8 @@ function renderState(state) {
         }
         
 
-        const visibleSample = getVisibleSample(state);
-
-        contactValue.textContent = getContact(visibleSample);
-
+        recordHits(state);
         updateSweep(state);
-
-        if (visibleSample === null) {
-            distanceValue.textContent = "—";
-        } else {
-            distanceValue.textContent =
-                visibleSample.distanceCm.toFixed(1) + " cm";
-        }
         
         animateRadar(state);
 
