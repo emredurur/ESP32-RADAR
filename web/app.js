@@ -21,7 +21,6 @@ radarCanvas.width = 600 * scale;
 radarCanvas.height = 320 * scale;
 
 ctx.scale(scale, scale);
-
 const mode = document.getElementById("mode-label");
 let settingsInitialized = false;
 const hits = new Map();
@@ -411,9 +410,13 @@ function drawRadar(state) {
 
         ctx.globalAlpha = opacity;
 
-        const width = hit.cm <= state.settings.alertCm ? 3 : 2;
+        const isNear = hit.cm <= state.settings.alertCm;
 
-        drawRay(angle, hit.cm, 150, "#ff4536", width);
+        const color = isNear ? "#ff473d" : "#ff952f";
+
+        const width = isNear ? 3 : 2;
+
+        drawRay(angle, hit.cm, 150, color, width);
 
         ctx.globalAlpha = 1;
         });
